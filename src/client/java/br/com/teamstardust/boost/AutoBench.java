@@ -16,6 +16,8 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 final class AutoBench {
 	private static final String WORLD = "stardust-bench";
 	private static final int WARMUP_TICKS = 20 * 25;
+	/** Onde a cena translúcida é montada, na frente da câmera (que olha para +z). */
+	private static final String POOL = "~-1 ~-1 ~3 ~6 ~2 ~7";
 	private static boolean opened;
 	private static int ticks, benchDoneAt;
 
@@ -46,8 +48,15 @@ final class AutoBench {
 				StardustBoost.LOGGER.info("BENCH api={} chunks={}", com.mojang.blaze3d.systems.RenderSystem.getDevice().getClass().getSimpleName(), mc.levelRenderer.countRenderedSections());
 				StardustBoost.LOGGER.info("BENCH sem: {}", r.off());
 				StardustBoost.LOGGER.info("BENCH com: {}", r.on());
+				StardustBoost.LOGGER.info("BENCH terreno: {} chamadas indiretas, {} comandos", TerrainRenderer.indirectCalls, TerrainRenderer.indirectCommands);
 				StardustBoost.LOGGER.info("BENCH ganho: {}%", String.format(Locale.ROOT, "%+.1f", r.gainPercent()));
+				// translúcidos sobrepostos: tanque de água com paredes de vidro e duas paredes coloridas
+				command(mc, "fill ~2 ~-1 ~3 ~6 ~1 ~7 glass");
+				command(mc, "fill ~3 ~ ~4 ~5 ~1 ~6 water");
+				command(mc, "fill ~0 ~ ~5 ~1 ~1 ~5 blue_stained_glass");
+				command(mc, "fill ~-1 ~ ~7 ~1 ~2 ~7 red_stained_glass");
 				mc.player.connection.sendCommand("summon minecraft:cow ~ ~1 ~6 {NoAI:1b,Glowing:1b}");
+				command(mc, "tick freeze"); // nuvens, itens e água parados entre as duas capturas
 				benchDoneAt = ticks;
 			});
 		}
@@ -58,10 +67,17 @@ final class AutoBench {
 	private static void compareImages(Minecraft mc, int t) {
 		mc.player.setYRot(0);
 		mc.player.setXRot(10);
-		StardustBoost.enabled = t < 60;
+		StardustBoost.measure(t < 60);
 		if (t == 50) shot(mc, "com.png");
 		if (t == 70) shot(mc, "sem.png");
+		// o mundo é salvo: a piscina sai para a próxima medição partir da mesma cena
+		if (t == 75) command(mc, "fill " + POOL + " air");
+		if (t == 80) command(mc, "tick unfreeze");
 		if (t == 90) mc.stop();
+	}
+
+	private static void command(Minecraft mc, String command) {
+		mc.player.connection.sendCommand(command);
 	}
 
 	private static void shot(Minecraft mc, String name) {

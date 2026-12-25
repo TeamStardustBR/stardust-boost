@@ -17,6 +17,16 @@ public final class StardustBoost implements ClientModInitializer {
 
 	/** Desligado pelo benchmark para medir o jogo sem as otimizações. */
 	public static boolean enabled = true;
+	/** Desliga só o terreno próprio. */
+	public static boolean terrain = true;
+	/** Com -Pbase=etapa1 o benchmark compara contra as otimizações da etapa 1, não contra o jogo puro. */
+	private static final boolean KEEP_STAGE1 = "etapa1".equals(System.getProperty("stardust.base"));
+
+	/** {@code false} = trecho de referência do benchmark. */
+	static void measure(boolean on) {
+		if (KEEP_STAGE1) terrain = on;
+		else enabled = on;
+	}
 
 	@Override
 	public void onInitializeClient() {

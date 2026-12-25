@@ -1,20 +1,35 @@
 package br.com.teamstardust.boost.mixin;
 
 import br.com.teamstardust.boost.StardustBoost;
+import br.com.teamstardust.boost.TerrainRenderer;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
+import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+import org.joml.Matrix4fc;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Sem entidades brilhando, não limpa nem mistura em tela cheia o alvo (vazio) de contornos. */
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
 	@Shadow @Final private LevelRenderState levelRenderState;
+	@Shadow @Final private ObjectArrayList<SectionRenderDispatcher.RenderSection> visibleSections;
+	@Shadow private SectionRenderDispatcher sectionRenderDispatcher;
 	@Unique private boolean stardust$outlineDrawn;
+
+	@Inject(method = "prepareChunkRenders", at = @At("HEAD"), cancellable = true)
+	private void stardust$prepareTerrain(Matrix4fc modelViewMatrix, CallbackInfoReturnable<ChunkSectionsToRender> cir) {
+		ChunkSectionsToRender terrain = TerrainRenderer.prepare(modelViewMatrix, visibleSections, sectionRenderDispatcher);
+		if (terrain != null) cir.setReturnValue(terrain);
+	}
 
 	@ModifyExpressionValue(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;shouldShowEntityOutlines()Z"))
 	private boolean stardust$clearOnlyIfGlowing(boolean show) {

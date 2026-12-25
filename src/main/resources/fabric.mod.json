@@ -9,6 +9,7 @@
   "environment": "client",
   "entrypoints": { "client": ["br.com.teamstardust.boost.StardustBoost"] },
   "mixins": [{ "config": "stardust-boost.mixins.json", "environment": "client" }],
+  "accessWidener": "stardust-boost.accesswidener",
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "26.1.2",

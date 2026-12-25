@@ -3,6 +3,7 @@ plugins {
 }
 
 loom {
+	accessWidenerPath = file("src/main/resources/stardust-boost.accesswidener")
 	splitEnvironmentSourceSets()
 	mods {
 		'stardust-boost' {
@@ -16,6 +17,7 @@ loom {
 		if (bench.present) {
 			vmArgs "-Dstardust.bench=${bench.get()}", "-Dstardust.bench.mobs=${providers.gradleProperty('mobs').getOrElse('0')}", '-Xmx3G'
 			programArgs '--width', '1920', '--height', '1080'
+			vmArgs "-Dstardust.base=${providers.gradleProperty('base').getOrElse('')}"
 			if (providers.gradleProperty('jfr').present) vmArgs '-XX:StartFlightRecording=filename=bench.jfr,settings=profile'
 		}
 	}

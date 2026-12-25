@@ -39,7 +39,7 @@ public final class Benchmark {
 	public static boolean start(Minecraft mc, int secondsPerSegment, Consumer<Result> onDone) {
 		if (active != null) return false;
 		active = new Benchmark(secondsPerSegment, mc.player.getYRot(), onDone);
-		StardustBoost.enabled = isOn(0);
+		StardustBoost.measure(isOn(0));
 		return true;
 	}
 
@@ -67,7 +67,7 @@ public final class Benchmark {
 				return;
 			}
 			segmentStart = now;
-			StardustBoost.enabled = isOn(segment);
+			StardustBoost.measure(isOn(segment));
 		}
 		float yaw = startYaw + 360f * (now - segmentStart) / segmentNanos;
 		mc.player.setYRot(yaw);
@@ -76,6 +76,6 @@ public final class Benchmark {
 
 	private static void finish() {
 		active = null;
-		StardustBoost.enabled = true;
+		StardustBoost.measure(true);
 	}
 }
