@@ -57,3 +57,13 @@ Cada uma só fecha com o critério cumprido em OpenGL e Vulkan.
 - O corte atrás dos morros vale para a câmera, não para o passe de sombra.
 - Fora do escopo: Distant Horizons (`dh_*`), Create/Colorwheel (`clrwl_*`), texturas PBR no começo, geometry shader.
 - Pacotes fora da lista podem usar recursos ainda não cobertos.
+
+## Andamento
+**Etapa 1 feita.** Com as opções padrão, os 628 programas ativos dos 7 pacotes compilam e ligam no driver OpenGL (NVIDIA) e viram SPIR-V; o mesmo com
+os recursos opcionais e a luz colorida ligados (649). Repetir: `./gradlew test -Pshaderpacks=<pasta>`. Compilar não prova que a imagem sai certa.
+
+A resolver na etapa 2:
+- Uniform com valor inicial (`uniform float x = 192.0;`, em Complementary e Spooklementary) perde o valor ao entrar no bloco; quem preenche dá o padrão.
+- O Vulkan do mod ainda não vincula imagens nem SSBO, e o Photon pode passar do limite de push descriptors.
+- Confirmar os números de `MC_RENDER_STAGE_*`; `IRIS_VERSION` não é definida.
+- Sem teste em Mesa, AMD e Intel, que são mais rígidos que a NVIDIA.

@@ -51,7 +51,16 @@ sourceSets.test {
 	runtimeClasspath += sourceSets.client.output
 }
 
-test { useJUnitPlatform() }
+test {
+	useJUnitPlatform()
+	// -Pshaderpacks=<pasta> liga o teste com pacotes de verdade (precisa de placa e tela)
+	def packs = providers.gradleProperty('shaderpacks')
+	if (packs.present) {
+		systemProperty 'stardust.shaderpacks', packs.get()
+		testLogging.showStandardStreams = true
+		outputs.upToDateWhen { false }
+	}
+}
 
 processResources {
 	inputs.property 'version', project.version

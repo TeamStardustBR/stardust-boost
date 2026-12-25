@@ -16,7 +16,7 @@ public final class ShaderRewriter {
 	/** Atributo por instância do terreno próprio, declarado com {@code location} explícita. */
 	public static final int SECTION_LOCATION = 10;
 
-	public enum Kind { UNIFORM_BUFFER, SAMPLER, TEXEL_BUFFER }
+	public enum Kind { UNIFORM_BUFFER, SAMPLER, TEXEL_BUFFER, STORAGE_IMAGE, STORAGE_BUFFER }
 
 	/** A posição na lista é o {@code binding}. */
 	public record Binding(String name, Kind kind) {}
@@ -29,7 +29,11 @@ public final class ShaderRewriter {
 		+ "(\\w+(?:\\s*\\[\\s*\\d*\\s*\\])?(?:\\s*,\\s*\\w+(?:\\s*\\[\\s*\\d*\\s*\\])?)*)\\s*;");
 	private static final Pattern NAME = Pattern.compile("(\\w+)(?:\\s*\\[\\s*(\\d*)\\s*\\])?");
 	private static final Pattern BLOCK = Pattern.compile("(?:layout\\s*\\(([^)]*)\\)\\s*)?\\buniform\\s+(\\w+)\\s*\\{");
-	private static final Pattern SAMPLER = Pattern.compile("(?:layout\\s*\\([^)]*\\)\\s*)?\\buniform\\s+((?:(?:lowp|mediump|highp)\\s+)?)([iu]?sampler\\w+)\\s+(\\w+)\\s*;");
+	private static final String MEMORY = "((?:(?:coherent|volatile|restrict|readonly|writeonly)\\s+)*)";
+	/** sampler ou imagem; o formato da imagem no layout é mantido */
+	private static final Pattern SAMPLER = Pattern.compile("(?:layout\\s*\\(([^)]*)\\)\\s*)?" + MEMORY
+		+ "\\buniform\\s+((?:(?:coherent|volatile|restrict|readonly|writeonly|lowp|mediump|highp)\\s+)*)([iu]?(?:sampler|image)\\w+)\\s+(\\w+)(\\s*\\[\\s*\\d+\\s*\\])?\\s*;");
+	private static final Pattern BUFFER = Pattern.compile("(?:layout\\s*\\(([^)]*)\\)\\s*)?" + MEMORY + "\\bbuffer\\s+(\\w+)\\s*\\{");
 	private static final Pattern MAIN = Pattern.compile("\\bvoid\\s+main\\s*\\(\\s*(?:void\\s*)?\\)");
 
 	private ShaderRewriter() {}
@@ -38,6 +42,7 @@ public final class ShaderRewriter {
 	public static Program rewrite(String vertex, String fragment, List<String> attributes) {
 		Map<String, Integer> varyings = new LinkedHashMap<>();
 		int[] next = {0};
+		Map<String, Integer> structs = structs(vertex);
 		boolean[] section = {false};
 		vertex = declarations(vertex, d -> {
 			if (d.layout != null && d.layout.contains("location")) {
@@ -50,7 +55,7 @@ public final class ShaderRewriter {
 			}
 			int location = next[0];
 			varyings.put(d.name, location);
-			next[0] += d.slots();
+			next[0] += d.slots(structs);
 			return d.at(location);
 		});
 		int[] output = {0};
@@ -68,6 +73,13 @@ public final class ShaderRewriter {
 		return new Program(finish(vertex, true), finish(fragment, false), List.copyOf(bindings.values()), section[0]);
 	}
 
+	/** Compute só tem recursos a numerar; o resultado vai no campo {@code vertex}. */
+	public static Program rewriteCompute(String source) {
+		Map<String, Binding> bindings = new LinkedHashMap<>();
+		source = VERSION.matcher(resources(source, bindings)).replaceFirst("#version 450");
+		return new Program(source, null, List.copyOf(bindings.values()), false);
+	}
+
 	private record Declaration(String layout, String qualifiers, String direction, String type, String name, String array) {
 		String at(int location) {
 			return "layout(location = " + location + ") " + qualifiers + direction + " " + type + " " + name + array + ";";
@@ -80,12 +92,34 @@ public final class ShaderRewriter {
 			return type + " " + name + array + (array.isEmpty() ? " = " + value : "") + ";";
 		}
 
-		int slots() {
-			String base = type.substring(type.lastIndexOf(' ') + 1);
-			int columns = base.startsWith("mat") ? base.charAt(3) - '0' : 1;
-			Matcher length = Pattern.compile("\\d+").matcher(array);
-			return columns * (length.find() ? Integer.parseInt(length.group()) : 1);
+		int slots(Map<String, Integer> structs) {
+			return ShaderRewriter.slots(type.substring(type.lastIndexOf(' ') + 1), array, structs);
 		}
+	}
+
+	private static int slots(String type, String array, Map<String, Integer> structs) {
+		int columns = type.startsWith("mat") ? type.charAt(3) - '0' : structs.getOrDefault(type, 1);
+		Matcher length = Pattern.compile("\\d+").matcher(array);
+		return columns * (length.find() ? Integer.parseInt(length.group()) : 1);
+	}
+
+	/** Um varying que é struct ocupa a soma das posições dos membros. */
+	private static Map<String, Integer> structs(String source) {
+		Map<String, Integer> structs = new LinkedHashMap<>();
+		Matcher struct = Pattern.compile("\\bstruct\\s+(\\w+)\\s*\\{([^}]*)\\}").matcher(source);
+		while (struct.find()) {
+			int total = 0;
+			for (String member : struct.group(2).split(";")) {
+				Matcher m = Pattern.compile("(?s)\\s*(?:(?:lowp|mediump|highp)\\s+)?(\\w+)(\\s*\\[\\s*\\d+\\s*\\])?\\s+(.*)").matcher(member);
+				if (!m.matches()) continue;
+				for (String name : m.group(3).split(",")) {
+					String array = m.group(2) != null ? m.group(2) : name.substring(Math.max(0, name.indexOf('[')));
+					total += slots(m.group(1), name.contains("[") || m.group(2) != null ? array : "", structs);
+				}
+			}
+			structs.put(struct.group(1), total);
+		}
+		return structs;
 	}
 
 	/** @param replace devolve o novo texto da declaração, ou nulo para mantê-la */
@@ -109,10 +143,24 @@ public final class ShaderRewriter {
 			String layout = m.group(1) == null || m.group(1).isBlank() ? "std140" : m.group(1);
 			return "layout(" + layout + ", set = 0, binding = " + binding + ") uniform " + m.group(2) + " {";
 		});
-		return SAMPLER.matcher(source).replaceAll(m -> {
-			Kind kind = m.group(2).endsWith("samplerBuffer") ? Kind.TEXEL_BUFFER : Kind.SAMPLER;
-			return "layout(set = 0, binding = " + binding(bindings, m.group(3), kind) + ") uniform " + m.group(1) + m.group(2) + " " + m.group(3) + ";";
+		source = BUFFER.matcher(source).replaceAll(m -> {
+			int binding = binding(bindings, m.group(3), Kind.STORAGE_BUFFER);
+			return "layout(" + keep(m.group(1), "std430") + "set = 0, binding = " + binding + ") " + m.group(2) + "buffer " + m.group(3) + " {";
 		});
+		return SAMPLER.matcher(source).replaceAll(m -> {
+			Kind kind = m.group(4).contains("image") ? Kind.STORAGE_IMAGE : m.group(4).endsWith("samplerBuffer") ? Kind.TEXEL_BUFFER : Kind.SAMPLER;
+			String array = m.group(6) == null ? "" : m.group(6);
+			return "layout(" + keep(m.group(1), "") + "set = 0, binding = " + binding(bindings, m.group(5), kind) + ") " + m.group(2)
+				+ "uniform " + m.group(3) + m.group(4) + " " + m.group(5) + array + ";";
+		});
+	}
+
+	/** O que o layout já dizia (std430, rgba16f...), menos os números que o OpenGL tinha dado. */
+	private static String keep(String layout, String fallback) {
+		String kept = layout == null ? "" : java.util.Arrays.stream(layout.split(",")).map(String::strip)
+			.filter(q -> !q.matches("(binding|set)\\s*=.*")).collect(java.util.stream.Collectors.joining(", "));
+		if (kept.isEmpty()) kept = fallback;
+		return kept.isEmpty() ? "" : kept + ", ";
 	}
 
 	private static int binding(Map<String, Binding> bindings, String name, Kind kind) {
