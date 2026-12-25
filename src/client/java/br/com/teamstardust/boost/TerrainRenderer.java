@@ -98,10 +98,11 @@ public final class TerrainRenderer {
 		largestIndexCount = 0;
 
 		var encoder = RenderSystem.getDevice().createCommandEncoder();
+		boolean hills = Hills.begin(visible.size());
 		dispatcher.lock();
 		try {
 			dispatcher.uploadGlobalGeomBuffersToGPU();
-			collect(visible, dispatcher, scratch(visible.size() * SECTION_BYTES));
+			collect(visible, dispatcher, scratch(visible.size() * SECTION_BYTES), hills);
 		} finally {
 			dispatcher.unlock();
 		}
@@ -116,12 +117,17 @@ public final class TerrainRenderer {
 			commandBuffer = upload(encoder, commandBuffer, "Stardust commands");
 			uniform = RenderSystem.getDynamicUniforms().writeChunkSections(new DynamicUniforms.ChunkSectionInfo(
 				new Matrix4f(modelView), 0, 0, 0, 1, atlas.getWidth(0), atlas.getHeight(0)))[0];
+			if (hills) {
+				int opaque = batches[ChunkSectionLayer.SOLID.ordinal()].commandCount() + batches[ChunkSectionLayer.CUTOUT.ordinal()].commandCount();
+				Hills.upload(encoder, uniform, opaque, commands);
+			}
 		}
 		return current = new ChunkSectionsToRender(atlas, NO_GROUPS, 0, new GpuBufferSlice[0]);
 	}
 
 	/** Visíveis vêm de perto para longe. */
-	private static void collect(ObjectArrayList<SectionRenderDispatcher.RenderSection> visible, SectionRenderDispatcher dispatcher, ByteBuffer sections) {
+	private static void collect(ObjectArrayList<SectionRenderDispatcher.RenderSection> visible, SectionRenderDispatcher dispatcher, ByteBuffer sections,
+			boolean hills) {
 		long now = Util.getMillis();
 		Camera mainCamera = Minecraft.getInstance().gameRenderer.getMainCamera();
 		Vec3 camera = mainCamera.position();
@@ -143,6 +149,7 @@ public final class TerrainRenderer {
 				continue;
 			}
 			sections.putInt(origin.getX()).putInt(origin.getY()).putInt(origin.getZ()).putInt(Float.floatToRawIntBits(section.getVisibility(now)));
+			if (hills) Hills.section(section.index, origin.getX(), origin.getY(), origin.getZ(), cached.stardust$bounds(), camera);
 			for (int layer = 0; layer < parts.length; layer++) {
 				Part p = parts[layer];
 				if (p == null) continue;
@@ -220,6 +227,17 @@ public final class TerrainRenderer {
 	}
 
 	public static void render(ChunkSectionLayerGroup group, GpuTextureView atlas, GpuSampler sampler) {
+		if (group != ChunkSectionLayerGroup.OPAQUE || !Hills.active()) {
+			pass(group, atlas, sampler, false);
+			return;
+		}
+		Hills.first();
+		pass(group, atlas, sampler, true);
+		Hills.last();
+		pass(group, atlas, sampler, false);
+	}
+
+	private static void pass(ChunkSectionLayerGroup group, GpuTextureView atlas, GpuSampler sampler, boolean boxes) {
 		var quads = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
 		GpuBuffer quadIndices = largestIndexCount == 0 ? null : quads.getBuffer(largestIndexCount);
 		VertexFormat.IndexType quadType = largestIndexCount == 0 ? null : quads.type();
@@ -237,11 +255,21 @@ public final class TerrainRenderer {
 				pass.setUniform("ChunkSection", uniform);
 				pass.drawMultipleIndexed(batch, quadIndices, quadType, List.of(), null);
 			}
+			if (boxes) {
+				// o último pipeline do grupo fixa o estado de profundidade de que o teste parte
+				pass.setPipeline(pipelines[ChunkSectionLayer.CUTOUT.ordinal()]);
+				pass.setUniform("ChunkSection", uniform);
+				pass.drawMultipleIndexed(TerrainBatch.BOXES, quadIndices, quadType, List.of(), null);
+			}
 		}
 	}
 
 	/** Chamado pelo encoder do OpenGL, já com programa, uniforms e texturas do passe vinculados. No Vulkan quem desenha é o passe. */
 	public static void draw(TerrainBatch batch, GpuBuffer quadIndices, VertexFormat.IndexType quadType) {
+		if (batch.boxes()) {
+			Hills.glBoxes();
+			return;
+		}
 		if (vao == 0) vao = GlStateManager._glGenVertexArrays();
 		GlStateManager._glBindVertexArray(vao);
 		GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, handle(sectionBuffer));

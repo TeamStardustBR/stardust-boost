@@ -50,7 +50,7 @@ public final class ShaderCompiler {
 		}
 	}
 
-	private static ByteBuffer spirv(String name, String source, int kind) throws Failure {
+	static ByteBuffer spirv(String name, String source, int kind) throws Failure {
 		long result = run(name, source, kind, false);
 		try {
 			ByteBuffer bytes = shaderc_result_get_bytes(result);

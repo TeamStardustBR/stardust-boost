@@ -251,6 +251,12 @@ final class VulkanRenderPass implements RenderPassBackend {
 
 	/** O mesmo desenho indireto do caminho OpenGL: um comando por lote. */
 	private void terrain(TerrainBatch batch, GpuBuffer quadIndices, VertexFormat.IndexType quadType) {
+		if (batch.boxes()) {
+			VulkanHills.current().boxes(cmd, colorFormat);
+			boundPipeline = boundLayout = 0;
+			dirty = -1;
+			return;
+		}
 		bindVertex(1, (VulkanBuffer) TerrainRenderer.sectionBuffer());
 		long commands = ((VulkanBuffer) TerrainRenderer.commandBuffer()).handle;
 		for (int r = 0; r < batch.runCount(); r++) {

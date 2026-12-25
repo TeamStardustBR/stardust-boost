@@ -19,11 +19,14 @@ abstract class CompiledSectionMeshMixin implements CachedMesh {
 	@Unique private TerrainRenderer.Geometry stardust$geometry;
 	@Unique private final FaceGroups[] stardust$faces = new FaceGroups[ChunkSectionLayer.values().length];
 
+	@Unique private float[] stardust$bounds;
+
 	/** Roda na thread que montou a malha, antes do envio à GPU. */
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void stardust$sortFaces(TranslucencyPointOfView pointOfView, SectionCompiler.Results results, CallbackInfo ci) {
 		results.renderedLayers.forEach((layer, mesh) -> {
 			var state = mesh.drawState();
+			stardust$bounds = FaceGroups.bounds(stardust$bounds, mesh.vertexBuffer(), state.format().getVertexSize(), state.vertexCount());
 			if (mesh.indexBuffer() == null && state.mode() == VertexFormat.Mode.QUADS) {
 				stardust$faces[layer.ordinal()] = FaceGroups.sort(mesh.vertexBuffer(), state.format().getVertexSize(), state.vertexCount() / 4);
 			}
@@ -33,6 +36,11 @@ abstract class CompiledSectionMeshMixin implements CachedMesh {
 	@Override
 	public FaceGroups[] stardust$faces() {
 		return stardust$faces;
+	}
+
+	@Override
+	public float[] stardust$bounds() {
+		return stardust$bounds;
 	}
 
 	@Override

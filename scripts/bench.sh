@@ -6,6 +6,7 @@
 # -Pbase=visao: desliga só o corte de seções fora da tela.
 # -Pload=N: em vez de FPS, mede o carregamento do terreno em N lugares novos e depois do disco (-Pload.start=K para outros lugares).
 # -Psala=1: fecha o jogador numa sala de pedra, com os mobs e 210 baús do lado de fora.
+# -Pbase=morros: desliga só o corte de terreno atrás dos morros. -Phills=always: nunca desliga sozinho.
 # -Pbackend=vulkan: mede no Vulkan.
 # Abre o jogo, mede sem/com o mod e fecha sozinho.
 set -euo pipefail
