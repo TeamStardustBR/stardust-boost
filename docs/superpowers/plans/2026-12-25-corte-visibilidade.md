@@ -43,4 +43,6 @@ Teste feito na GPU, no mesmo quadro, sem ler resultado de volta na CPU. Nada som
 ## Resultado
 Os dois cortes ficaram. Números no README. Imagem comparada em 64 vistas em cada backend, no primeiro quadro após religar o mod: só
 ruído de pixels isolados; as diferenças grandes no subsolo sumiram com a lista de seções do jogo estável.
-**Não verificado:** quadros durante giro e caminhada, dano e náusea, planície aberta, e o corte dos morros com as validation layers do Vulkan.
+**Não verificado:** quadros durante giro e caminhada, dano e náusea, e planície aberta.
+**Validação do Vulkan:** camada 1.4.370 (core e sincronização) com o corte sempre ligado: nenhuma mensagem de erro ou aviso. Controle: sem a
+barreira do início de `VulkanHills.cull`, ela acusa os conflitos de leitura e escrita esperados.
