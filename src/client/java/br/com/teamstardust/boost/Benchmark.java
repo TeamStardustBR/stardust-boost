@@ -44,6 +44,7 @@ public final class Benchmark {
 	}
 
 	public static void onFrame(Minecraft mc) {
+		AutoBench.onFrame(mc);
 		if (active != null) active.frame(mc);
 	}
 

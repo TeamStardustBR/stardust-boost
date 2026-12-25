@@ -17,6 +17,8 @@ loom {
 		if (bench.present) {
 			vmArgs "-Dstardust.bench=${bench.get()}", "-Dstardust.bench.mobs=${providers.gradleProperty('mobs').getOrElse('0')}", '-Xmx3G'
 			programArgs '--width', '1920', '--height', '1080'
+			['load', 'load.start'].each { if (providers.gradleProperty(it).present) vmArgs "-Dstardust.bench.${it}=${providers.gradleProperty(it).get()}" }
+			if (providers.gradleProperty('chunks').present) vmArgs "-Dstardust.chunks=${providers.gradleProperty('chunks').get()}"
 			vmArgs "-Dstardust.base=${providers.gradleProperty('base').getOrElse('')}"
 			if (providers.gradleProperty('jfr').present) vmArgs '-XX:StartFlightRecording=filename=bench.jfr,settings=profile'
 		}

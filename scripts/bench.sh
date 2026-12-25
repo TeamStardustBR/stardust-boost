@@ -3,6 +3,8 @@
 # -Pbase=etapa1: nos trechos "sem" desliga só o terreno próprio, mantendo as otimizações da etapa 1.
 # -Pbase=terreno: desliga só o corte de faces de costas.
 # -Pbase=entidades: desliga só o corte de entidades escondidas.
+# -Pbase=visao: desliga só o corte de seções fora da tela.
+# -Pload=N: em vez de FPS, mede o carregamento do terreno em N lugares novos e depois do disco (-Pload.start=K para outros lugares).
 # Abre o jogo, mede sem/com o mod e fecha sozinho.
 set -euo pipefail
 cd "$(dirname "$0")/.."

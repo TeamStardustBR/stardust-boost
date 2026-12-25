@@ -25,7 +25,9 @@ import java.util.List;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.DynamicUniforms;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
@@ -34,10 +36,14 @@ import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.chunk.CompiledSectionMesh;
 import net.minecraft.client.renderer.chunk.SectionMesh;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -59,7 +65,7 @@ public final class TerrainRenderer {
 	/** Muda a cada alocação liberada ou refeita nos UberGpuBuffer; invalida o que as malhas guardaram. */
 	public static volatile long epoch;
 	/** Para o benchmark confirmar que o caminho indireto rodou. */
-	static long indirectCalls, indirectCommands;
+	static long indirectCalls, indirectCommands, sectionsTested, sectionsOutside;
 
 	record Part(GpuBuffer vertexBuffer, GpuBuffer indexBuffer, VertexFormat.IndexType indexType, int indexCount, int firstIndex, int baseVertex, FaceGroups faces) {}
 
@@ -117,7 +123,9 @@ public final class TerrainRenderer {
 	/** Visíveis vêm de perto para longe. */
 	private static void collect(ObjectArrayList<SectionRenderDispatcher.RenderSection> visible, SectionRenderDispatcher dispatcher, ByteBuffer sections) {
 		long now = Util.getMillis();
-		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+		Camera mainCamera = Minecraft.getInstance().gameRenderer.getMainCamera();
+		Vec3 camera = mainCamera.position();
+		Frustum frustum = StardustBoost.view && steady() ? mainCamera.getCullFrustum() : null;
 		int count = 0;
 		for (int i = 0, n = visible.size(); i < n; i++) {
 			var section = visible.get(i);
@@ -129,6 +137,11 @@ public final class TerrainRenderer {
 			Part[] parts = geometry.parts;
 			if (parts == null) continue;
 			var origin = section.getRenderOrigin();
+			sectionsTested++;
+			if (frustum != null && outside(frustum, camera, origin)) {
+				sectionsOutside++;
+				continue;
+			}
 			sections.putInt(origin.getX()).putInt(origin.getY()).putInt(origin.getZ()).putInt(Float.floatToRawIntBits(section.getVisibility(now)));
 			for (int layer = 0; layer < parts.length; layer++) {
 				Part p = parts[layer];
@@ -150,6 +163,22 @@ public final class TerrainRenderer {
 			}
 			count++;
 		}
+	}
+
+	/** O tremor de dano e a distorção de náusea ou portal giram a imagem depois deste ponto. */
+	private static boolean steady() {
+		LocalPlayer player = Minecraft.getInstance().player;
+		return player != null && player.hurtTime == 0 && !player.isDeadOrDying() && player.portalEffectIntensity == 0 && player.oPortalEffectIntensity == 0
+			&& !player.hasEffect(MobEffects.NAUSEA);
+	}
+
+	/** O jogo recua o campo de visão e só refaz a lista ao girar alguns graus, então sobram seções fora da tela. */
+	private static boolean outside(Frustum frustum, Vec3 camera, BlockPos origin) {
+		double x = origin.getX() + 8 - camera.x, y = origin.getY() + 8 - camera.y, z = origin.getZ() + 8 - camera.z;
+		// modelos podem sair da seção, e o balanço ao andar desloca e gira a imagem em menos de 1 grau
+		double margin = 2 + 0.02 * Math.sqrt(x * x + y * y + z * z);
+		return !frustum.isVisible(new AABB(origin.getX() - margin, origin.getY() - margin, origin.getZ() - margin,
+			origin.getX() + 16 + margin, origin.getY() + 16 + margin, origin.getZ() + 16 + margin));
 	}
 
 	private static Geometry locate(SectionMesh mesh, SectionRenderDispatcher dispatcher) {
