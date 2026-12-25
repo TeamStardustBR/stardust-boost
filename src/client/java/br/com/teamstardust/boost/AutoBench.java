@@ -18,6 +18,8 @@ final class AutoBench {
 	private static final int WARMUP_TICKS = 20 * 25;
 	/** Onde a cena translúcida é montada, na frente da câmera (que olha para +z). */
 	private static final String POOL = "~-1 ~-1 ~3 ~6 ~2 ~7";
+	private static final int LOAD_PLACES = Integer.getInteger("stardust.bench.load", 0);
+	private static LoadBench load;
 	private static boolean opened;
 	private static int ticks, benchDoneAt;
 
@@ -43,6 +45,13 @@ final class AutoBench {
 		if (mc.player == null || mc.screen != null) return;
 		ticks++;
 		if (ticks == 40) prepareScene(mc);
+		if (LOAD_PLACES > 0) {
+			if (ticks == 100) {
+				command(mc, "gamemode spectator");
+				load = new LoadBench(LOAD_PLACES);
+			}
+			return;
+		}
 		if (ticks == WARMUP_TICKS) {
 			Benchmark.start(mc, Integer.getInteger("stardust.bench"), r -> {
 				StardustBoost.LOGGER.info("BENCH api={} chunks={}", com.mojang.blaze3d.systems.RenderSystem.getDevice().getClass().getSimpleName(), mc.levelRenderer.countRenderedSections());
@@ -82,6 +91,13 @@ final class AutoBench {
 
 	private static void shot(Minecraft mc, String name) {
 		Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), 1, message -> {});
+	}
+
+	static void onFrame(Minecraft mc) {
+		if (load != null && mc.player != null && load.frame(mc)) {
+			load = null;
+			mc.stop();
+		}
 	}
 
 	private static void prepareScene(Minecraft mc) {

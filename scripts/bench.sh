@@ -2,6 +2,7 @@
 # Uso: scripts/bench.sh [segundos por trecho] [mobs] [args extras do gradle]
 # -Pbase=etapa1: nos trechos "sem" desliga só o terreno próprio, mantendo as otimizações da etapa 1.
 # -Pbase=terreno: desliga só o corte de faces de costas.
+# -Pload=N: em vez de FPS, mede o carregamento do terreno em N lugares novos e depois do disco (-Pload.start=K para outros lugares).
 # Abre o jogo, mede sem/com o mod e fecha sozinho.
 set -euo pipefail
 cd "$(dirname "$0")/.."
