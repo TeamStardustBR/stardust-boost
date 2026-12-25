@@ -1,9 +1,12 @@
 package br.com.teamstardust.boost.mixin;
 
+import br.com.teamstardust.boost.EntityCulling;
 import br.com.teamstardust.boost.StardustBoost;
 import br.com.teamstardust.boost.TerrainRenderer;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
@@ -15,6 +18,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Sem entidades brilhando, não limpa nem mistura em tela cheia o alvo (vazio) de contornos. */
@@ -29,6 +33,11 @@ abstract class LevelRendererMixin {
 	private void stardust$prepareTerrain(Matrix4fc modelViewMatrix, CallbackInfoReturnable<ChunkSectionsToRender> cir) {
 		ChunkSectionsToRender terrain = TerrainRenderer.prepare(modelViewMatrix, visibleSections, sectionRenderDispatcher);
 		if (terrain != null) cir.setReturnValue(terrain);
+	}
+
+	@Inject(method = "extractVisibleEntities", at = @At("HEAD"))
+	private void stardust$beginCulling(CallbackInfo ci, @Local(argsOnly = true) Camera camera) {
+		EntityCulling.beginFrame(camera.position());
 	}
 
 	@ModifyExpressionValue(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;shouldShowEntityOutlines()Z"))
