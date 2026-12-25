@@ -49,7 +49,7 @@ import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL33C;
 import org.lwjgl.system.MemoryUtil;
 
-/** Desenha o terreno com um glMultiDrawElementsIndirect por lote, em vez de um draw por seção e camada. */
+/** Desenha o terreno com um desenho indireto por lote, em vez de um draw por seção e camada. */
 public final class TerrainRenderer {
 	public static final Identifier SHADER = Identifier.fromNamespaceAndPath("stardust-boost", "core/terrain");
 	private static final ChunkSectionLayer[] LAYERS = ChunkSectionLayer.values();
@@ -173,6 +173,19 @@ public final class TerrainRenderer {
 		return new Geometry(at, parts);
 	}
 
+	public static GpuBuffer sectionBuffer() {
+		return sectionBuffer;
+	}
+
+	public static GpuBuffer commandBuffer() {
+		return commandBuffer;
+	}
+
+	public static void countDraws(TerrainBatch batch) {
+		indirectCalls += batch.runCount();
+		indirectCommands += batch.commandCount();
+	}
+
 	public static boolean owns(ChunkSectionsToRender sections) {
 		return sections == current;
 	}
@@ -198,7 +211,7 @@ public final class TerrainRenderer {
 		}
 	}
 
-	/** Chamado pelo encoder, já com programa, uniforms e texturas do passe vinculados. */
+	/** Chamado pelo encoder do OpenGL, já com programa, uniforms e texturas do passe vinculados. No Vulkan quem desenha é o passe. */
 	public static void draw(TerrainBatch batch, GpuBuffer quadIndices, VertexFormat.IndexType quadType) {
 		if (vao == 0) vao = GlStateManager._glGenVertexArrays();
 		GlStateManager._glBindVertexArray(vao);
@@ -226,10 +239,9 @@ public final class TerrainRenderer {
 			GlStateManager._glBindBuffer(GL15C.GL_ELEMENT_ARRAY_BUFFER, handle(run.indexBuffer == null ? quadIndices : run.indexBuffer));
 			ARBMultiDrawIndirect.glMultiDrawElementsIndirect(GL11C.GL_TRIANGLES,
 				GlConst.toGl(run.indexType == null ? quadType : run.indexType), run.offset, run.size(), TerrainBatch.COMMAND_BYTES);
-			indirectCalls++;
 		}
 		GlStateManager._glBindBuffer(ARBDrawIndirect.GL_DRAW_INDIRECT_BUFFER, 0);
-		indirectCommands += batch.commandCount();
+		countDraws(batch);
 	}
 
 	private static int handle(GpuBuffer buffer) {
@@ -254,8 +266,10 @@ public final class TerrainRenderer {
 
 	private static boolean supported() {
 		if (supported == null) {
-			supported = RenderSystem.getDevice().getBackendName().equals("OpenGL")
-				&& GL.getCapabilities().GL_ARB_multi_draw_indirect && GL.getCapabilities().GL_ARB_base_instance;
+			String backend = RenderSystem.getDevice().getBackendName();
+			// o nosso Vulkan exige desenho indireto para iniciar
+			supported = backend.equals("Vulkan") || (backend.equals("OpenGL")
+				&& GL.getCapabilities().GL_ARB_multi_draw_indirect && GL.getCapabilities().GL_ARB_base_instance);
 			if (supported) {
 				for (ChunkSectionLayer layer : LAYERS) {
 					NO_GROUPS.put(layer, new Int2ObjectOpenHashMap<>());

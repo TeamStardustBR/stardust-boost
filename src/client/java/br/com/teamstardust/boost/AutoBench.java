@@ -45,7 +45,7 @@ final class AutoBench {
 		if (ticks == 40) prepareScene(mc);
 		if (ticks == WARMUP_TICKS) {
 			Benchmark.start(mc, Integer.getInteger("stardust.bench"), r -> {
-				StardustBoost.LOGGER.info("BENCH api={} chunks={}", com.mojang.blaze3d.systems.RenderSystem.getDevice().getClass().getSimpleName(), mc.levelRenderer.countRenderedSections());
+				StardustBoost.LOGGER.info("BENCH api={} chunks={}", com.mojang.blaze3d.systems.RenderSystem.getDevice().getBackendName(), mc.levelRenderer.countRenderedSections());
 				StardustBoost.LOGGER.info("BENCH sem: {}", r.off());
 				StardustBoost.LOGGER.info("BENCH com: {}", r.on());
 				StardustBoost.LOGGER.info("BENCH terreno: {} chamadas indiretas, {} comandos", TerrainRenderer.indirectCalls, TerrainRenderer.indirectCommands);

@@ -17,6 +17,7 @@ loom {
 		if (bench.present) {
 			vmArgs "-Dstardust.bench=${bench.get()}", "-Dstardust.bench.mobs=${providers.gradleProperty('mobs').getOrElse('0')}", '-Xmx3G'
 			programArgs '--width', '1920', '--height', '1080'
+			if (providers.gradleProperty('backend').present) vmArgs "-Dstardust.backend=${providers.gradleProperty('backend').get()}"
 			vmArgs "-Dstardust.base=${providers.gradleProperty('base').getOrElse('')}"
 			if (providers.gradleProperty('jfr').present) vmArgs '-XX:StartFlightRecording=filename=bench.jfr,settings=profile'
 		}
@@ -27,6 +28,16 @@ dependencies {
 	minecraft "com.mojang:minecraft:${minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+	// Vulkan vai dentro do jar; o núcleo do LWJGL é o do jogo. lwjgl-vulkan só tem nativo no macOS (MoltenVK).
+	def natives = ['natives-linux', 'natives-windows', 'natives-macos', 'natives-macos-arm64']
+	['lwjgl-vulkan': ['natives-macos', 'natives-macos-arm64'], 'lwjgl-vma': natives, 'lwjgl-shaderc': natives].each { module, classifiers ->
+		(['', *classifiers]).each { classifier ->
+			def coordinates = "org.lwjgl:${module}:3.4.1" + (classifier ? ":${classifier}" : '')
+			implementation(coordinates) { transitive = false }
+			include(coordinates) { transitive = false }
+		}
+	}
 
 	testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

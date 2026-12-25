@@ -17,17 +17,33 @@ import java.util.List;
  */
 public final class TerrainBatch extends AbstractCollection<RenderPass.Draw<Object>> {
 	/** DrawElementsIndirectCommand: count, instanceCount, firstIndex, baseVertex, baseInstance. */
-	static final int COMMAND_BYTES = 20;
+	public static final int COMMAND_BYTES = 20;
 
-	static final class Run {
+	public static final class Run {
 		GpuBuffer vertexBuffer, indexBuffer; // indexBuffer nulo = índice sequencial do jogo
 		VertexFormat.IndexType indexType;
 		/** count, firstIndex, baseVertex, seção */
 		final IntArrayList commands = new IntArrayList();
 		int offset;
 
-		int size() {
+		public int size() {
 			return commands.size() / 4;
+		}
+
+		public GpuBuffer vertexBuffer() {
+			return vertexBuffer;
+		}
+
+		public GpuBuffer indexBuffer() {
+			return indexBuffer;
+		}
+
+		public VertexFormat.IndexType indexType() {
+			return indexType;
+		}
+
+		public int offset() {
+			return offset;
 		}
 	}
 
@@ -73,12 +89,12 @@ public final class TerrainBatch extends AbstractCollection<RenderPass.Draw<Objec
 		return count;
 	}
 
-	int runCount() {
+	public int runCount() {
 		return used;
 	}
 
 	/** Grupos e comandos na ordem de desenho: invertida no translúcido. */
-	Run run(int i) {
+	public Run run(int i) {
 		return runs.get(backToFront ? used - 1 - i : i);
 	}
 
