@@ -39,7 +39,7 @@ public final class VulkanBackend implements GpuBackend {
 	private final Runnable onFirstPresent;
 
 	record Context(VkInstance instance, VkPhysicalDevice physical, VkDevice device, int queueFamily, long surface,
-			boolean anisotropy, boolean wireframe, List<String> extensions) {}
+			boolean anisotropy, boolean wireframe, boolean fragmentStores, List<String> extensions) {}
 
 	private record Candidate(VkPhysicalDevice physical, int queueFamily, boolean discrete) {}
 
@@ -210,7 +210,8 @@ public final class VulkanBackend implements GpuBackend {
 			var features12 = VkPhysicalDeviceVulkan12Features.calloc(stack).sType$Default().timelineSemaphore(true).pNext(features13.address());
 			var features = VkPhysicalDeviceFeatures2.calloc(stack).sType$Default().pNext(features12.address());
 			features.features().multiDrawIndirect(true).drawIndirectFirstInstance(true)
-				.samplerAnisotropy(supported.samplerAnisotropy()).fillModeNonSolid(supported.fillModeNonSolid());
+				.samplerAnisotropy(supported.samplerAnisotropy()).fillModeNonSolid(supported.fillModeNonSolid())
+				.fragmentStoresAndAtomics(supported.fragmentStoresAndAtomics());
 
 			List<String> enabled = new ArrayList<>(List.of(VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME));
 			if (extensions(candidate.physical).contains("VK_KHR_portability_subset")) enabled.add("VK_KHR_portability_subset");
@@ -222,7 +223,7 @@ public final class VulkanBackend implements GpuBackend {
 			result = vkCreateDevice(candidate.physical, info, null, pointer);
 			if (result != VK_SUCCESS) throw new BackendCreationException("vkCreateDevice: VkResult " + result);
 			return new Context(instance, candidate.physical, new VkDevice(pointer.get(0), candidate.physical, info), candidate.queueFamily, surface,
-				supported.samplerAnisotropy(), supported.fillModeNonSolid(), List.copyOf(enabled));
+				supported.samplerAnisotropy(), supported.fillModeNonSolid(), supported.fragmentStoresAndAtomics(), List.copyOf(enabled));
 		} catch (Throwable e) {
 			if (surface != 0) vkDestroySurfaceKHR(instance, surface, null);
 			vkDestroyInstance(instance, null);

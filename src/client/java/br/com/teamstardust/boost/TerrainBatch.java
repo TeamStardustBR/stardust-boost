@@ -47,6 +47,13 @@ public final class TerrainBatch extends AbstractCollection<RenderPass.Draw<Objec
 		}
 	}
 
+	/** Sem comandos: pede ao encoder o desenho das caixas do corte atrás dos morros. */
+	static final TerrainBatch BOXES = new TerrainBatch(false);
+
+	public boolean boxes() {
+		return this == BOXES;
+	}
+
 	private final boolean backToFront;
 	private final List<Run> runs = new ArrayList<>(); // reaproveitados entre quadros
 	private int used, count;

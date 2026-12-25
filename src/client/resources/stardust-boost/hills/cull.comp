@@ -1,0 +1,40 @@
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer Boxes {
+	Box boxes[];
+};
+layout(std430, binding = 1) readonly buffer Visible {
+	uint visible[];
+};
+layout(std430, binding = 2) buffer Commands {
+	uint commands[]; // count, instanceCount, firstIndex, baseVertex, baseInstance
+};
+layout(std430, binding = 3) buffer Stats {
+	uint hiddenCommands;
+	uint hiddenIndices;
+};
+
+#define OPAQUE params.y
+#define TOTAL params.z
+#define PHASE params.w // 0: visíveis no quadro anterior; 1: tudo (só medir); 2: depois do teste
+
+void main() {
+	uint i = gl_GlobalInvocationID.x;
+	if (i >= TOTAL) return;
+	uint at = i * 5u;
+	int slot = boxes[commands[at + 4u]].origin.w;
+	bool opaque = i < OPAQUE;
+	if (PHASE < 2u) {
+		if (opaque) commands[at + 1u] = uint(PHASE == 1u || slot < 0 || visible[slot] == FRAME - 1u);
+		return;
+	}
+	bool now = slot < 0 || visible[slot] == FRAME;
+	if (!opaque) {
+		commands[at + 1u] = uint(now);
+		return;
+	}
+	if (!now) {
+		atomicAdd(hiddenCommands, 1u);
+		atomicAdd(hiddenIndices, commands[at]);
+	}
+	commands[at + 1u] = uint(now && commands[at + 1u] == 0u); // o que já foi desenhado não se repete
+}

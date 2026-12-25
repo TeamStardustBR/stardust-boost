@@ -59,6 +59,8 @@ final class AutoBench {
 				StardustBoost.LOGGER.info("BENCH com: {}", r.on());
 				StardustBoost.LOGGER.info("BENCH terreno: {} chamadas indiretas, {} comandos", TerrainRenderer.indirectCalls, TerrainRenderer.indirectCommands);
 				StardustBoost.LOGGER.info("BENCH visao: {} secoes testadas, {} fora da tela", TerrainRenderer.sectionsTested, TerrainRenderer.sectionsOutside);
+				StardustBoost.LOGGER.info("BENCH morros: {} quadros testados, {} leituras, {} comandos e {} faces escondidos por leitura, {} no fim", Hills.culledFrames,
+					Hills.samples, Hills.hiddenCommands / Math.max(1, Hills.samples), Hills.hiddenQuads / Math.max(1, Hills.samples), Hills.on() ? "ligado" : "desligado");
 				StardustBoost.LOGGER.info("BENCH entidades: {} testadas, {} puladas", EntityCulling.tested, EntityCulling.skipped);
 				StardustBoost.LOGGER.info("BENCH ganho: {}%", String.format(Locale.ROOT, "%+.1f", r.gainPercent()));
 				// translúcidos sobrepostos: tanque de água com paredes de vidro e duas paredes coloridas

@@ -54,7 +54,7 @@ import org.lwjgl.vulkan.VkSemaphoreWaitInfo;
 final class VulkanDevice implements GpuDeviceBackend {
 	private static final int BUFFER_USAGE = VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT
 		| VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT
-		| VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT;
+		| VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
 
 	final VkInstance instance;
 	final VkPhysicalDevice physical;
@@ -63,7 +63,9 @@ final class VulkanDevice implements GpuDeviceBackend {
 	final int queueFamily;
 	final long surface, allocator, timeline, pipelineCache;
 	final float timestampPeriod;
-	final boolean wireframe;
+	final boolean wireframe, fragmentStores;
+	/** Criado no primeiro uso. */
+	VulkanHills hills;
 	final VulkanEncoder encoder;
 	final Presenter presenter;
 	final GpuProfiler profiler;
@@ -100,6 +102,8 @@ final class VulkanDevice implements GpuDeviceBackend {
 		this.queueFamily = context.queueFamily();
 		this.surface = context.surface();
 		this.wireframe = context.wireframe();
+		this.fragmentStores = context.fragmentStores();
+		VulkanHills.attach(this);
 		this.extensions = context.extensions();
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			var pointer = stack.mallocPointer(1);
@@ -389,6 +393,8 @@ final class VulkanDevice implements GpuDeviceBackend {
 		closed = true;
 		clearPipelineCache();
 		compilers.shutdown();
+		if (hills != null) hills.destroy();
+		VulkanHills.attach(null);
 		encoder.destroy();
 		for (Object resource : live) {
 			if (resource instanceof VulkanTextureView view) view.destroy();

@@ -20,6 +20,7 @@ loom {
 			if (providers.gradleProperty('backend').present) vmArgs "-Dstardust.backend=${providers.gradleProperty('backend').get()}"
 			['load', 'load.start', 'sala'].each { if (providers.gradleProperty(it).present) vmArgs "-Dstardust.bench.${it}=${providers.gradleProperty(it).get()}" }
 			if (providers.gradleProperty('chunks').present) vmArgs "-Dstardust.chunks=${providers.gradleProperty('chunks').get()}"
+			if (providers.gradleProperty('hills').present) vmArgs "-Dstardust.hills=${providers.gradleProperty('hills').get()}"
 			vmArgs "-Dstardust.base=${providers.gradleProperty('base').getOrElse('')}"
 			if (providers.gradleProperty('jfr').present) vmArgs '-XX:StartFlightRecording=filename=bench.jfr,settings=profile'
 		}

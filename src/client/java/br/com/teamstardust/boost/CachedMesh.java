@@ -8,4 +8,7 @@ public interface CachedMesh {
 
 	/** Um item por camada; nulo na translúcida, que é desenhada em ordem de distância. */
 	FaceGroups[] stardust$faces();
+
+	/** Menor caixa, relativa à seção, com todos os vértices de todas as camadas; nula se não há nenhuma. */
+	float[] stardust$bounds();
 }

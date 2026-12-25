@@ -39,6 +39,27 @@ public record FaceGroups(int[] start, float[] plane) {
 		return new FaceGroups(start, plane);
 	}
 
+	/**
+	 * Amplia {@code bounds} ({@code null} = vazia) para conter os vértices: modelos podem sair do cubo da seção.
+	 *
+	 * @return mínimos em x, y, z e depois os máximos
+	 */
+	public static float[] bounds(float[] bounds, ByteBuffer buffer, int vertexSize, int vertices) {
+		ByteBuffer v = buffer.duplicate().order(ByteOrder.nativeOrder());
+		if (bounds == null && vertices > 0) {
+			float inf = Float.POSITIVE_INFINITY;
+			bounds = new float[] {inf, inf, inf, -inf, -inf, -inf};
+		}
+		for (int i = 0; i < vertices; i++) {
+			for (int axis = 0; axis < 3; axis++) {
+				float p = coordinate(v, v.position() + i * vertexSize, vertexSize, 0, axis);
+				bounds[axis] = Math.min(bounds[axis], p);
+				bounds[axis + 3] = Math.max(bounds[axis + 3], p);
+			}
+		}
+		return bounds;
+	}
+
 	private static int classify(ByteBuffer v, int at, int vertexSize, float[] plane) {
 		for (int axis = 0; axis < 3; axis++) {
 			float p = coordinate(v, at, vertexSize, 0, axis);
