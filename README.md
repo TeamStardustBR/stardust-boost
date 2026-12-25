@@ -10,6 +10,7 @@ veja as etapas em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-sta
 - Evita trocar de framebuffer entre passes que desenham no mesmo alvo.
 - Remove a segunda limpeza da tela e o efeito de contorno quando nada está brilhando.
 - Desenha o terreno com uma chamada indireta por lote, em vez de uma por seção. Sem suporte na GPU, usa o caminho do jogo.
+- Não envia à GPU as faces de bloco viradas para o lado oposto da câmera.
 
 ## Medições
 GTX 1660 Super, Xeon E5-2620 v3, 1080p, 12 chunks, F3 fechado, 25/12/2026.
@@ -30,6 +31,17 @@ Comparado às otimizações acima já ligadas (`-Pbase=etapa1`), sem outro jogo 
 | 640x360, 12 chunks | +6% | 262→289 |
 
 O terreno próprio economiza CPU. Quando a placa de vídeo é o limite, o FPS médio não sobe.
+
+### Corte de faces, isolado
+Comparado ao terreno próprio sem o corte (`-Pbase=terreno`), em 1080p:
+
+| Cena | FPS médio | Ganho | 1% low |
+|---|---|---|---|
+| 12 chunks, rodada 1 | 632→721 | +14% | 253→237 |
+| 12 chunks, rodada 2 | 626→713 | +14% | 234→259 |
+| 24 chunks | 310→419 | +35% | 95→163 |
+
+Tudo junto contra o jogo sem o mod, em 1080p e 12 chunks: 541→719 FPS (+33%), 1% low 201→266.
 
 ## Uso
 - Requer Java 25 e Fabric API. Compilar: `./gradlew build` (o jar sai em `build/libs`).

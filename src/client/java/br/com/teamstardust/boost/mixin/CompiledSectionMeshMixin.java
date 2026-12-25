@@ -1,8 +1,13 @@
 package br.com.teamstardust.boost.mixin;
 
 import br.com.teamstardust.boost.CachedMesh;
+import br.com.teamstardust.boost.FaceGroups;
 import br.com.teamstardust.boost.TerrainRenderer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.CompiledSectionMesh;
+import net.minecraft.client.renderer.chunk.SectionCompiler;
+import net.minecraft.client.renderer.chunk.TranslucencyPointOfView;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,6 +17,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(CompiledSectionMesh.class)
 abstract class CompiledSectionMeshMixin implements CachedMesh {
 	@Unique private TerrainRenderer.Geometry stardust$geometry;
+	@Unique private final FaceGroups[] stardust$faces = new FaceGroups[ChunkSectionLayer.values().length];
+
+	/** Roda na thread que montou a malha, antes do envio à GPU. */
+	@Inject(method = "<init>", at = @At("RETURN"))
+	private void stardust$sortFaces(TranslucencyPointOfView pointOfView, SectionCompiler.Results results, CallbackInfo ci) {
+		results.renderedLayers.forEach((layer, mesh) -> {
+			var state = mesh.drawState();
+			if (mesh.indexBuffer() == null && state.mode() == VertexFormat.Mode.QUADS) {
+				stardust$faces[layer.ordinal()] = FaceGroups.sort(mesh.vertexBuffer(), state.format().getVertexSize(), state.vertexCount() / 4);
+			}
+		});
+	}
+
+	@Override
+	public FaceGroups[] stardust$faces() {
+		return stardust$faces;
+	}
 
 	@Override
 	public TerrainRenderer.Geometry stardust$geometry() {

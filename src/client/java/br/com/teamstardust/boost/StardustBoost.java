@@ -19,13 +19,18 @@ public final class StardustBoost implements ClientModInitializer {
 	public static boolean enabled = true;
 	/** Desliga só o terreno próprio. */
 	public static boolean terrain = true;
-	/** Com -Pbase=etapa1 o benchmark compara contra as otimizações da etapa 1, não contra o jogo puro. */
-	private static final boolean KEEP_STAGE1 = "etapa1".equals(System.getProperty("stardust.base"));
+	/** Desliga só o corte de faces de costas. */
+	public static boolean faces = true;
+	/** O que o benchmark desliga na referência: tudo, só o terreno (etapa1) ou só o corte de faces (terreno). */
+	private static final String BASE = System.getProperty("stardust.base", "");
 
 	/** {@code false} = trecho de referência do benchmark. */
 	static void measure(boolean on) {
-		if (KEEP_STAGE1) terrain = on;
-		else enabled = on;
+		switch (BASE) {
+			case "etapa1" -> terrain = on;
+			case "terreno" -> faces = on;
+			default -> enabled = on;
+		}
 	}
 
 	@Override

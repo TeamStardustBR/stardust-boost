@@ -38,6 +38,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.lwjgl.opengl.ARBDrawIndirect;
@@ -60,7 +61,7 @@ public final class TerrainRenderer {
 	/** Para o benchmark confirmar que o caminho indireto rodou. */
 	static long indirectCalls, indirectCommands;
 
-	record Part(GpuBuffer vertexBuffer, GpuBuffer indexBuffer, VertexFormat.IndexType indexType, int indexCount, int firstIndex, int baseVertex) {}
+	record Part(GpuBuffer vertexBuffer, GpuBuffer indexBuffer, VertexFormat.IndexType indexType, int indexCount, int firstIndex, int baseVertex, FaceGroups faces) {}
 
 	/** {@code parts} tem um item por camada, ou é nulo se a seção não tem nada para desenhar. */
 	public record Geometry(long epoch, Part[] parts) {}
@@ -116,6 +117,7 @@ public final class TerrainRenderer {
 	/** Visíveis vêm de perto para longe. */
 	private static void collect(ObjectArrayList<SectionRenderDispatcher.RenderSection> visible, SectionRenderDispatcher dispatcher, ByteBuffer sections) {
 		long now = Util.getMillis();
+		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().position();
 		int count = 0;
 		for (int i = 0, n = visible.size(); i < n; i++) {
 			var section = visible.get(i);
@@ -132,7 +134,19 @@ public final class TerrainRenderer {
 				Part p = parts[layer];
 				if (p == null) continue;
 				if (p.indexBuffer == null) largestIndexCount = Math.max(largestIndexCount, p.indexCount);
-				batches[layer].add(p.vertexBuffer, p.indexBuffer, p.indexType, p.indexCount, p.firstIndex, p.baseVertex, count);
+				if (p.faces == null || !StardustBoost.faces) {
+					batches[layer].add(p.vertexBuffer, p.indexBuffer, p.indexType, p.indexCount, p.firstIndex, p.baseVertex, count);
+					continue;
+				}
+				int mask = p.faces.visible((float) (camera.x - origin.getX()), (float) (camera.y - origin.getY()), (float) (camera.z - origin.getZ()));
+				int[] start = p.faces.start();
+				for (int g = 0; g < FaceGroups.COUNT; g++) {
+					if ((mask >> g & 1) == 0) continue;
+					int first = start[g];
+					while (g + 1 < FaceGroups.COUNT && (mask >> g + 1 & 1) != 0) g++;
+					int quads = start[g + 1] - first;
+					if (quads > 0) batches[layer].add(p.vertexBuffer, null, null, quads * 6, 0, p.baseVertex + first * 4, count);
+				}
 			}
 			count++;
 		}
@@ -153,7 +167,8 @@ public final class TerrainRenderer {
 				custom ? draw.indexType() : null,
 				draw.indexCount(),
 				custom ? (int) (slice.indexBufferOffset() / draw.indexType().bytes) : 0,
-				(int) (slice.vertexBufferOffset() / layer.pipeline().getVertexFormat().getVertexSize()));
+				(int) (slice.vertexBufferOffset() / layer.pipeline().getVertexFormat().getVertexSize()),
+				custom ? null : ((CachedMesh) mesh).stardust$faces()[layer.ordinal()]);
 		}
 		return new Geometry(at, parts);
 	}
