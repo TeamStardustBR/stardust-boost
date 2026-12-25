@@ -1,0 +1,86 @@
+package br.com.teamstardust.boost;
+
+import java.util.Locale;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+
+/** Só para desenvolvimento (scripts/bench.sh): abre um mundo fixo, mede, grava no log e fecha o jogo. */
+final class AutoBench {
+	private static final String WORLD = "stardust-bench";
+	private static final int WARMUP_TICKS = 20 * 25;
+	private static boolean opened;
+	private static int ticks, benchDoneAt;
+
+	private AutoBench() {}
+
+	static void register() {
+		ClientTickEvents.END_CLIENT_TICK.register(AutoBench::tick);
+	}
+
+	private static void tick(Minecraft mc) {
+		if (!opened && mc.screen instanceof TitleScreen title && mc.getOverlay() == null) {
+			opened = true;
+			if (mc.getLevelSource().levelExists(WORLD)) {
+				mc.createWorldOpenFlows().openWorld(WORLD, mc::stop);
+			} else {
+				var settings = new LevelSettings(WORLD, GameType.SURVIVAL,
+					new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, WorldDataConfiguration.DEFAULT);
+				mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(20261225L, true, false),
+					WorldPresets::createNormalWorldDimensions, title);
+			}
+			return;
+		}
+		if (mc.player == null || mc.screen != null) return;
+		ticks++;
+		if (ticks == 40) prepareScene(mc);
+		if (ticks == WARMUP_TICKS) {
+			Benchmark.start(mc, Integer.getInteger("stardust.bench"), r -> {
+				StardustBoost.LOGGER.info("BENCH api={} chunks={}", com.mojang.blaze3d.systems.RenderSystem.getDevice().getClass().getSimpleName(), mc.levelRenderer.countRenderedSections());
+				StardustBoost.LOGGER.info("BENCH sem: {}", r.off());
+				StardustBoost.LOGGER.info("BENCH com: {}", r.on());
+				StardustBoost.LOGGER.info("BENCH ganho: {}%", String.format(Locale.ROOT, "%+.1f", r.gainPercent()));
+				mc.player.connection.sendCommand("summon minecraft:cow ~ ~1 ~6 {NoAI:1b,Glowing:1b}");
+				benchDoneAt = ticks;
+			});
+		}
+		if (benchDoneAt > 0) compareImages(mc, ticks - benchDoneAt);
+	}
+
+	/** Mesma câmera com e sem o mod, com uma entidade brilhando, para conferir que a imagem não muda. */
+	private static void compareImages(Minecraft mc, int t) {
+		mc.player.setYRot(0);
+		mc.player.setXRot(10);
+		StardustBoost.enabled = t < 60;
+		if (t == 50) shot(mc, "com.png");
+		if (t == 70) shot(mc, "sem.png");
+		if (t == 90) mc.stop();
+	}
+
+	private static void shot(Minecraft mc, String name) {
+		Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), 1, message -> {});
+	}
+
+	private static void prepareScene(Minecraft mc) {
+		mc.debugEntries.setOverlayVisible(false); // F3 aberto inflaria o ganho do cache do HUD
+		String[] commands = {
+			"gamerule advance_time false", "gamerule advance_weather false", "gamerule spawn_mobs false",
+			"time set noon", "weather clear", "kill @e[type=!player]",
+			"clear @s", "give @s minecraft:diamond_sword", "give @s minecraft:torch 64", "give @s minecraft:bread 32",
+		};
+		for (String c : commands) mc.player.connection.sendCommand(c);
+		int mobs = Integer.getInteger("stardust.bench.mobs", 0);
+		for (int i = 0; i < mobs; i++) {
+			double a = i * 2.399963, d = 4 + Math.sqrt(i) * 1.5; // espiral de Fermat em volta do jogador
+			mc.player.connection.sendCommand(String.format(Locale.ROOT,
+				"execute positioned ~%.1f ~ ~%.1f positioned over motion_blocking run summon minecraft:cow ~ ~ ~ {NoAI:1b}", Math.cos(a) * d, Math.sin(a) * d));
+		}
+	}
+}

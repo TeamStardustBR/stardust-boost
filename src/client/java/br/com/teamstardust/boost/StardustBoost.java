@@ -1,0 +1,45 @@
+package br.com.teamstardust.boost;
+
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import java.util.Locale;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.network.chat.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class StardustBoost implements ClientModInitializer {
+	public static final Logger LOGGER = LoggerFactory.getLogger("stardust-boost");
+
+	/** Desligado pelo benchmark para medir o jogo sem as otimizações. */
+	public static boolean enabled = true;
+
+	@Override
+	public void onInitializeClient() {
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
+			literal("boostbench")
+				.executes(c -> bench(c.getSource(), 3))
+				.then(argument("segundos", IntegerArgumentType.integer(1, 60))
+					.executes(c -> bench(c.getSource(), IntegerArgumentType.getInteger(c, "segundos"))))
+		));
+		if (System.getProperty("stardust.bench") != null) AutoBench.register();
+	}
+
+	private static int bench(FabricClientCommandSource source, int seconds) {
+		boolean started = Benchmark.start(source.getClient(), seconds, r -> {
+			source.sendFeedback(Component.literal("Sem Stardust Boost: " + r.off()));
+			source.sendFeedback(Component.literal("Com Stardust Boost: " + r.on()));
+			source.sendFeedback(Component.literal(String.format(Locale.ROOT, "Ganho: %+.1f%%", r.gainPercent())));
+		});
+		if (!started) {
+			source.sendError(Component.literal("Já existe um benchmark em andamento."));
+			return 0;
+		}
+		source.sendFeedback(Component.literal("Medindo por " + seconds * Benchmark.SEGMENTS + " s. Não abra menus."));
+		return 1;
+	}
+}

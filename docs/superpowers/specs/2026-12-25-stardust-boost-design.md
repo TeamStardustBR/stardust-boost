@@ -1,0 +1,28 @@
+# Stardust Boost: desenho
+
+Mod Fabric de otimização para Minecraft 26.1.2, da Team Stardust.
+
+## Objetivo
+- Maior ganho de FPS **medido**. 5 mil FPS é a direção, não uma promessa: são 0,2 ms por quadro.
+- OpenGL e Vulkan próprios, sem Sodium nem VulkanMod.
+- Iris funcionando sem o Sodium instalado, com a ponte dentro deste mod.
+
+## Regras
+- Só entra otimização com ganho medido por `scripts/bench.sh` e imagem conferida com e sem o mod.
+- O contador de FPS nunca é inflado: todo quadro contado renderiza o mundo.
+- Não copiar código do Sodium: a licença dele (Polyform Shield) não permite um concorrente.
+
+## Abordagens consideradas
+1. Complementar Sodium/Iris/VulkanMod: menos trabalho, mas recusada; o mod deve ser autônomo.
+2. **Renderizador próprio sobre as interfaces do jogo (escolhida).** O 26.1.2 já separa o jogo da API
+   gráfica (`GpuBackend`, `GpuDeviceBackend`, `CommandEncoderBackend`, `RenderPassBackend`).
+
+## Etapas
+1. **Desperdícios do jogo em OpenGL (feita).** HUD reaproveitado, trocas de framebuffer, limpeza dupla, contorno vazio.
+2. **Terreno próprio em OpenGL.** `LevelRenderer.prepareChunkRenders` é o maior custo de CPU restante:
+   uma busca em HashMap e um uniform por seção visível. Trocar por dados por região e multi-draw.
+3. **Ponte Iris.** O Iris 1.11.4 exige `sodium 0.9.x`; 55 das 960 classes dele usam 126 classes do Sodium,
+   quase todas do terreno. O mod declara `provides: sodium` e implementa essas classes sobre a etapa 2, por isso
+   vem depois dela. Só OpenGL. Risco: atualizações do Iris podem quebrar a ponte.
+4. **Backend Vulkan próprio.** Implementa as interfaces acima com LWJGL Vulkan, VMA e shaderc, escolhido nas
+   opções e com volta automática ao OpenGL se falhar. Independe das etapas 2 e 3; shaders do Iris não rodam nele.

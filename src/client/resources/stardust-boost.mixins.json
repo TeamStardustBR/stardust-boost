@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "br.com.teamstardust.boost.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["GameRendererMixin", "GlCommandEncoderMixin", "GuiRendererMixin", "LevelRendererMixin", "MinecraftMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
