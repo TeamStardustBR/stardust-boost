@@ -21,7 +21,9 @@ public final class StardustBoost implements ClientModInitializer {
 	public static boolean terrain = true;
 	/** Desliga só o corte de faces de costas. */
 	public static boolean faces = true;
-	/** O que o benchmark desliga na referência: tudo, só o terreno (etapa1) ou só o corte de faces (terreno). */
+	/** Desliga só o corte de entidades escondidas. */
+	public static boolean entities = true;
+	/** O que o benchmark desliga na referência: tudo, só o terreno (etapa1), só o corte de faces (terreno) ou só o de entidades (entidades). */
 	private static final String BASE = System.getProperty("stardust.base", "");
 
 	/** {@code false} = trecho de referência do benchmark. */
@@ -29,6 +31,7 @@ public final class StardustBoost implements ClientModInitializer {
 		switch (BASE) {
 			case "etapa1" -> terrain = on;
 			case "terreno" -> faces = on;
+			case "entidades" -> entities = on;
 			default -> enabled = on;
 		}
 	}

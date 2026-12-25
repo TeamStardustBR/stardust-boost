@@ -2,6 +2,7 @@
 # Uso: scripts/bench.sh [segundos por trecho] [mobs] [args extras do gradle]
 # -Pbase=etapa1: nos trechos "sem" desliga só o terreno próprio, mantendo as otimizações da etapa 1.
 # -Pbase=terreno: desliga só o corte de faces de costas.
+# -Pbase=entidades: desliga só o corte de entidades escondidas.
 # Abre o jogo, mede sem/com o mod e fecha sozinho.
 set -euo pipefail
 cd "$(dirname "$0")/.."
