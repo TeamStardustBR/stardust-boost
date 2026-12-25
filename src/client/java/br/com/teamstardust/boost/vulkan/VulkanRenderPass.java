@@ -5,6 +5,7 @@ import static org.lwjgl.vulkan.VK13.*;
 
 import br.com.teamstardust.boost.TerrainBatch;
 import br.com.teamstardust.boost.TerrainRenderer;
+import br.com.teamstardust.boost.pack.Shaders;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -32,7 +33,12 @@ final class VulkanRenderPass implements RenderPassBackend {
 	private final VulkanDevice device;
 	private final VulkanEncoder encoder;
 	final VkCommandBuffer cmd;
-	private final int colorFormat, width, height;
+	private final int[] formats;
+	/** Identifica o conjunto de anexos nas variantes do pipeline. */
+	private final int formatsId;
+	private final int width, height;
+	/** Ids dos conjuntos com vários anexos; acima de qualquer VkFormat usado. */
+	private static final HashMap<String, Integer> SETS = new HashMap<>();
 	private final boolean hasDepth;
 	int span;
 	String label;
@@ -48,11 +54,14 @@ final class VulkanRenderPass implements RenderPassBackend {
 	private boolean scissorDirty = true, closed;
 	private int scissorX, scissorY, scissorWidth, scissorHeight;
 
-	VulkanRenderPass(VulkanDevice device, VulkanEncoder encoder, VkCommandBuffer cmd, VulkanTexture color, VulkanTexture depth, int width, int height) {
+	VulkanRenderPass(VulkanDevice device, VulkanEncoder encoder, VkCommandBuffer cmd, VulkanTexture[] colors, VulkanTexture depth, int width, int height) {
 		this.device = device;
 		this.encoder = encoder;
 		this.cmd = cmd;
-		this.colorFormat = Vk.format(color.getFormat());
+		this.formats = new int[colors.length];
+		for (int i = 0; i < colors.length; i++) formats[i] = colors[i].vkFormat;
+		this.formatsId = formats.length == 1 ? formats[0]
+			: SETS.computeIfAbsent(java.util.Arrays.toString(formats), k -> 1000 + SETS.size());
 		this.hasDepth = depth != null;
 		this.width = width;
 		this.height = height;
@@ -125,7 +134,7 @@ final class VulkanRenderPass implements RenderPassBackend {
 	/** @return false se o desenho deve ser ignorado, como o OpenGL do jogo faz sem pipeline válido */
 	private boolean setup() {
 		if (pipeline == null || !pipeline.isValid()) return false;
-		long handle = pipeline.variant(colorFormat, hasDepth);
+		long handle = pipeline.variant(formatsId, formats, formats.length == 1 ? 1 : Shaders.writes(pipeline.info), hasDepth);
 		if (handle != boundPipeline) {
 			vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, handle);
 			boundPipeline = handle;
@@ -252,7 +261,7 @@ final class VulkanRenderPass implements RenderPassBackend {
 	/** O mesmo desenho indireto do caminho OpenGL: um comando por lote. */
 	private void terrain(TerrainBatch batch, GpuBuffer quadIndices, VertexFormat.IndexType quadType) {
 		if (batch.boxes()) {
-			VulkanHills.current().boxes(cmd, colorFormat);
+			VulkanHills.current().boxes(cmd, formats[0]);
 			boundPipeline = boundLayout = 0;
 			dirty = -1;
 			return;

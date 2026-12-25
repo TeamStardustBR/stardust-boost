@@ -3,6 +3,10 @@ package br.com.teamstardust.boost.mixin;
 import br.com.teamstardust.boost.EntityCulling;
 import br.com.teamstardust.boost.StardustBoost;
 import br.com.teamstardust.boost.TerrainRenderer;
+import br.com.teamstardust.boost.pack.Shaders;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.renderer.PostChain;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -33,6 +37,22 @@ abstract class LevelRendererMixin {
 	private void stardust$prepareTerrain(Matrix4fc modelViewMatrix, CallbackInfoReturnable<ChunkSectionsToRender> cir) {
 		ChunkSectionsToRender terrain = TerrainRenderer.prepare(modelViewMatrix, visibleSections, sectionRenderDispatcher);
 		if (terrain != null) cir.setReturnValue(terrain);
+	}
+
+	@Inject(method = "renderLevel", at = @At("HEAD"))
+	private void stardust$beginPack(CallbackInfo ci, @Local(argsOnly = true) DeltaTracker delta, @Local(argsOnly = true) CameraRenderState camera) {
+		Shaders.beginWorld(camera, levelRenderState.skyRenderState, delta.getGameTimeDeltaPartialTick(false));
+	}
+
+	/** Os alvos separados do modo Fabulous não entram nos anexos do pacote. */
+	@Inject(method = "getTransparencyChain", at = @At("HEAD"), cancellable = true)
+	private void stardust$singleTarget(CallbackInfoReturnable<PostChain> cir) {
+		if (Shaders.active()) cir.setReturnValue(null);
+	}
+
+	@Inject(method = "onResourceManagerReload", at = @At("TAIL"))
+	private void stardust$reloadPack(CallbackInfo ci) {
+		Shaders.reload();
 	}
 
 	@Inject(method = "extractVisibleEntities", at = @At("HEAD"))

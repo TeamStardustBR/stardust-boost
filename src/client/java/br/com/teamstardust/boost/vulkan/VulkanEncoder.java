@@ -262,18 +262,29 @@ final class VulkanEncoder implements CommandEncoderBackend {
 	@Override
 	public RenderPassBackend createRenderPass(Supplier<String> label, GpuTextureView colorTexture, OptionalInt clearColor,
 			GpuTextureView depthTexture, OptionalDouble clearDepth) {
-		VulkanTexture color = (VulkanTexture) colorTexture.texture();
+		return renderPass(label, new VulkanTexture[] {(VulkanTexture) colorTexture.texture()}, colorTexture, depthTexture, clearColor, clearDepth);
+	}
+
+	/** Vários alvos, sem limpar: os passes de shader pack. */
+	VulkanRenderPass createRenderPass(String label, GpuTextureView[] colorViews, GpuTextureView depthTexture) {
+		VulkanTexture[] colors = new VulkanTexture[colorViews.length];
+		for (int i = 0; i < colors.length; i++) colors[i] = (VulkanTexture) colorViews[i].texture();
+		return renderPass(() -> label, colors, colorViews[0], depthTexture, OptionalInt.empty(), OptionalDouble.empty());
+	}
+
+	private VulkanRenderPass renderPass(Supplier<String> label, VulkanTexture[] colors, GpuTextureView colorTexture, GpuTextureView depthTexture,
+			OptionalInt clearColor, OptionalDouble clearDepth) {
 		VulkanTexture depth = depthTexture == null ? null : (VulkanTexture) depthTexture.texture();
 		VkCommandBuffer cmd = commands();
 		Vk.barrier(cmd);
 		int span = 0;
 		if (device.profiler != null) span = device.profiler.begin(cmd);
 		int width = colorTexture.getWidth(0), height = colorTexture.getHeight(0);
-		beginRendering(cmd, color, depth, colorTexture.baseMipLevel(), width, height, clearColor, clearDepth);
+		beginRendering(cmd, colors, depth, colorTexture.baseMipLevel(), width, height, clearColor, clearDepth);
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			vkCmdSetViewport(cmd, 0, VkViewport.calloc(1, stack).width(width).height(height).maxDepth(1));
 		}
-		pass = new VulkanRenderPass(device, this, cmd, color, depth, width, height);
+		pass = new VulkanRenderPass(device, this, cmd, colors, depth, width, height);
 		if (device.profiler != null) {
 			pass.span = span;
 			pass.label = label.get();
@@ -281,16 +292,18 @@ final class VulkanEncoder implements CommandEncoderBackend {
 		return pass;
 	}
 
-	private static void beginRendering(VkCommandBuffer cmd, VulkanTexture color, VulkanTexture depth, int mip, int width, int height,
+	private static void beginRendering(VkCommandBuffer cmd, VulkanTexture[] colors, VulkanTexture depth, int mip, int width, int height,
 			OptionalInt clearColor, OptionalDouble clearDepth) {
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			var info = VkRenderingInfo.calloc(stack).sType$Default().layerCount(1);
 			info.renderArea().extent().set(width, height);
-			if (color != null) {
-				var attachment = VkRenderingAttachmentInfo.calloc(1, stack).sType$Default()
-					.imageView(color.attachment(mip)).imageLayout(VK_IMAGE_LAYOUT_GENERAL)
-					.loadOp(clearColor.isPresent() ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD).storeOp(VK_ATTACHMENT_STORE_OP_STORE);
-				clearColor.ifPresent(argb -> color(attachment.get(0).clearValue().color(), argb));
+			if (colors != null) {
+				var attachment = VkRenderingAttachmentInfo.calloc(colors.length, stack);
+				for (int i = 0; i < colors.length; i++) {
+					var one = attachment.get(i).sType$Default().imageView(colors[i].attachment(mip)).imageLayout(VK_IMAGE_LAYOUT_GENERAL)
+						.loadOp(clearColor.isPresent() ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD).storeOp(VK_ATTACHMENT_STORE_OP_STORE);
+					clearColor.ifPresent(argb -> color(one.clearValue().color(), argb));
+				}
 				info.pColorAttachments(attachment);
 			}
 			if (depth != null) {
@@ -327,7 +340,7 @@ final class VulkanEncoder implements CommandEncoderBackend {
 		Vk.barrier(cmd);
 		GpuTexture size = color != null ? color : depth;
 		int span = device.profiler == null ? 0 : device.profiler.begin(cmd);
-		beginRendering(cmd, (VulkanTexture) color, (VulkanTexture) depth, 0, size.getWidth(0), size.getHeight(0), argb, depthValue);
+		beginRendering(cmd, color == null ? null : new VulkanTexture[] {(VulkanTexture) color}, (VulkanTexture) depth, 0, size.getWidth(0), size.getHeight(0), argb, depthValue);
 		vkCmdEndRendering(cmd);
 		if (device.profiler != null) device.profiler.end(cmd, span, "limpeza", next);
 	}
@@ -347,7 +360,7 @@ final class VulkanEncoder implements CommandEncoderBackend {
 			int regionX, int regionY, int regionWidth, int regionHeight) {
 		VkCommandBuffer cmd = commands();
 		Vk.barrier(cmd);
-		beginRendering(cmd, (VulkanTexture) colorTexture, (VulkanTexture) depthTexture, 0, colorTexture.getWidth(0), colorTexture.getHeight(0),
+		beginRendering(cmd, new VulkanTexture[] {(VulkanTexture) colorTexture}, (VulkanTexture) depthTexture, 0, colorTexture.getWidth(0), colorTexture.getHeight(0),
 			OptionalInt.empty(), OptionalDouble.empty());
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			var attachments = VkClearAttachment.calloc(2, stack);

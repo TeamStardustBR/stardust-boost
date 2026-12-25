@@ -2,6 +2,7 @@ package br.com.teamstardust.boost.mixin;
 
 import br.com.teamstardust.boost.TerrainRenderer;
 import br.com.teamstardust.boost.TerrainShader;
+import br.com.teamstardust.boost.pack.Shaders;
 import com.mojang.blaze3d.shaders.ShaderType;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,6 +19,10 @@ abstract class ShaderSourceMixin {
 
 	@Inject(method = "getShaderSource", at = @At("HEAD"), cancellable = true)
 	private void stardust$deriveTerrain(Identifier id, ShaderType type, CallbackInfoReturnable<String> cir) {
+		if (id.getNamespace().equals("stardust-boost") && id.getPath().startsWith("pack/")) {
+			cir.setReturnValue(Shaders.source(id, type));
+			return;
+		}
 		if (!TerrainRenderer.SHADER.equals(id)) return;
 		String source = getShaderSource(Identifier.withDefaultNamespace("core/terrain"), type);
 		cir.setReturnValue(source == null ? null : TerrainShader.derive(source, type == ShaderType.VERTEX));

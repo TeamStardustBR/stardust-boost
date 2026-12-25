@@ -1,5 +1,7 @@
 package br.com.teamstardust.boost;
 
+import br.com.teamstardust.boost.pack.Shaders;
+import br.com.teamstardust.boost.pack.TerrainFormat;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlBuffer;
@@ -90,8 +92,9 @@ public final class TerrainRenderer {
 			SectionRenderDispatcher dispatcher) {
 		current = null;
 		Minecraft mc = Minecraft.getInstance();
-		if (!StardustBoost.enabled || !StardustBoost.terrain || dispatcher == null || (SharedConstants.DEBUG_HOTKEYS && mc.wireframe)
-				|| !supported() || !pipelinesValid()) {
+		// com shader pack as malhas têm o vértice estendido, que só este caminho desenha
+		boolean wanted = Shaders.active() || StardustBoost.enabled && StardustBoost.terrain && !(SharedConstants.DEBUG_HOTKEYS && mc.wireframe);
+		if (!wanted || dispatcher == null || !supported() || !pipelinesValid()) {
 			return null;
 		}
 		for (TerrainBatch batch : batches) batch.reset();
@@ -203,7 +206,7 @@ public final class TerrainRenderer {
 				custom ? draw.indexType() : null,
 				draw.indexCount(),
 				custom ? (int) (slice.indexBufferOffset() / draw.indexType().bytes) : 0,
-				(int) (slice.vertexBufferOffset() / layer.pipeline().getVertexFormat().getVertexSize()),
+				(int) (slice.vertexBufferOffset() / format(layer.pipeline().getVertexFormat()).getVertexSize()),
 				custom ? null : ((CachedMesh) mesh).stardust$faces()[layer.ordinal()]);
 		}
 		return new Geometry(at, parts);
@@ -278,7 +281,7 @@ public final class TerrainRenderer {
 		GL33C.glVertexAttribDivisor(SECTION_ATTRIBUTE, 1);
 		GlStateManager._glBindBuffer(ARBDrawIndirect.GL_DRAW_INDIRECT_BUFFER, handle(commandBuffer));
 
-		VertexFormat format = RenderPipelines.SOLID_TERRAIN.getVertexFormat(); // as três camadas usam o mesmo
+		VertexFormat format = format(RenderPipelines.SOLID_TERRAIN.getVertexFormat()); // as três camadas usam o mesmo
 		var elements = format.getElements();
 		for (int r = 0; r < batch.runCount(); r++) {
 			var run = batch.run(r);
@@ -321,7 +324,11 @@ public final class TerrainRenderer {
 		return buffer;
 	}
 
-	private static boolean supported() {
+	private static VertexFormat format(VertexFormat game) {
+		return Shaders.active() ? TerrainFormat.FORMAT : game;
+	}
+
+	public static boolean supported() {
 		if (supported == null) {
 			String backend = RenderSystem.getDevice().getBackendName();
 			// o nosso Vulkan exige desenho indireto para iniciar

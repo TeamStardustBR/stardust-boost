@@ -84,6 +84,17 @@ public final class ShaderPack implements Closeable {
 		return Files.isRegularFile(file) ? read(file) : null;
 	}
 
+	/** Um arquivo binário de shaders/ (textura do pacote), ou nulo se não existe. */
+	public byte[] bytes(String name) throws IOException {
+		Path file = resolve(shaders, name);
+		if (!Files.isRegularFile(file)) return null;
+		try (InputStream in = Files.newInputStream(file)) {
+			byte[] bytes = in.readNBytes(MAX_EXPANDED + 1);
+			if (bytes.length > MAX_EXPANDED) throw new IOException("arquivo grande demais: " + file);
+			return bytes;
+		}
+	}
+
 	/** Fonte com os includes expandidos e as opções aplicadas. */
 	public String source(String name, Map<String, String> overrides) throws IOException {
 		StringBuilder out = new StringBuilder();

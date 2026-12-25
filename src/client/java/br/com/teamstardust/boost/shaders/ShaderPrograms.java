@@ -30,7 +30,10 @@ public final class ShaderPrograms {
 		"TERRAIN_TRANSLUCENT", "TRIPWIRE", "PARTICLES", "CLOUDS", "RAIN_SNOW", "WORLD_BORDER", "HAND_TRANSLUCENT");
 	private static final Pattern VERSION = Pattern.compile("(?m)^[ \\t]*#[ \\t]*version\\b.*$");
 	private static final Pattern DIRECTIVE = Pattern.compile("\\s*#\\s*(if|ifdef|ifndef|elif|else|endif|define|undef)\\b.*");
-	private static final Pattern PROPERTY = Pattern.compile("\\s*(program\\.[^=\\s]+\\.enabled|iris\\.features\\.(?:required|optional))\\s*[=:]\\s*(.*)");
+	private static final Pattern PROPERTY = Pattern.compile("\\s*([A-Za-z][\\w.+/-]*)\\s*[=:]\\s*(.*)");
+	private static final Pattern BLOCK_ID = Pattern.compile("\\s*(block\\.\\d+)\\s*=\\s*(.*)");
+	private static final Pattern COMMENT_BLOCK = Pattern.compile("(?s)/\\*.*?\\*/|//[^\n]*");
+	private static final Pattern CONSTANT = Pattern.compile("\\bconst\\s+\\w+\\s+(\\w+)\\s*=\\s*([^;]+);");
 
 	private ShaderPrograms() {}
 
@@ -58,12 +61,12 @@ public final class ShaderPrograms {
 		return out.substring(start);
 	}
 
-	/** Linhas de shaders.properties que valem com essas macros: chave → valor. */
-	private static Map<String, String> properties(String text, String macros) throws IOException, ShaderCompiler.Failure {
+	/** Linhas de um .properties que valem com essas macros: chave → valor, na ordem do arquivo. */
+	private static Map<String, String> properties(String text, String macros, Pattern wanted) throws IOException, ShaderCompiler.Failure {
 		List<String[]> entries = new ArrayList<>();
 		StringBuilder source = new StringBuilder();
 		for (String line : text.replaceAll("\\\\\n", " ").split("\n")) {
-			Matcher property = PROPERTY.matcher(line);
+			Matcher property = wanted.matcher(line);
 			if (property.matches()) {
 				// um nome no lugar da linha: senão o pré-processador trocaria as opções citadas no valor
 				source.append("stardust_line_").append(entries.size());
@@ -78,7 +81,7 @@ public final class ShaderPrograms {
 			Shaderc.shaderc_vertex_shader));
 		while (kept.find()) {
 			String[] e = entries.get(Integer.parseInt(kept.group(1)));
-			out.merge(e[0], e[1], (a, b) -> e[0].startsWith("iris.") ? a + " " + b : b);
+			out.merge(e[0], e[1], (a, b) -> e[0].startsWith("iris.") || e[0].startsWith("block.") ? a + " " + b : b);
 		}
 		return out;
 	}
@@ -126,6 +129,52 @@ public final class ShaderPrograms {
 		return program.startsWith("gbuffers_") ? ShaderTranslator.Geometry.ENTITY : ShaderTranslator.Geometry.FULLSCREEN;
 	}
 
+	/** Fontes pré-processados de um programa; {@code constants} são as diretivas {@code const}, também as dos comentários. */
+	public record Source(String vertex, String fragment, Map<String, String> constants) {}
+
+	/** O pacote pronto para o jogo traduzir programa a programa, conforme cada desenho. Chaves sem a pasta da dimensão. */
+	public record Sources(Map<String, Source> programs, Map<String, String> properties, Map<String, String> blocks) {}
+
+	/** @throws IOException se um programa não puder ser lido ou pré-processado */
+	public static Sources sources(ShaderPack pack, String folder, Environment env, Map<String, String> overrides)
+			throws IOException, ShaderCompiler.Failure {
+		Map<String, String> options = pack.options(overrides);
+		StringBuilder defines = new StringBuilder();
+		options.forEach((name, value) -> defines.append("#define ").append(name).append(' ').append(value).append('\n'));
+		String macros = macros(env, Set.of());
+		String text = pack.text("shaders.properties");
+		Map<String, String> properties = properties(text == null ? "" : text, macros + defines, PROPERTY);
+		String ids = pack.text("block.properties");
+		Map<String, String> blocks = properties(ids == null ? "" : ids, macros + defines, BLOCK_ID);
+
+		Map<String, Source> programs = new LinkedHashMap<>();
+		for (var files : pack.programs(folder)) {
+			String condition = properties.get("program." + files.name() + ".enabled");
+			if (files.vertex() == null || files.fragment() == null || condition != null && !enabled(condition, options.keySet())) continue;
+			String vertex = preprocess(files.vertex(), ShaderTranslator.mark(pack.source(files.vertex(), overrides)), macros,
+				Shaderc.shaderc_vertex_shader);
+			String source = pack.source(files.fragment(), overrides);
+			String fragment = preprocess(files.fragment(), ShaderTranslator.mark(source), macros, Shaderc.shaderc_fragment_shader);
+			programs.put(files.name().substring(folder.length()), new Source(vertex, fragment, constants(files.fragment(), source, macros)));
+		}
+		return new Sources(programs, properties, blocks);
+	}
+
+	/** No formato, {@code const} dentro de comentário também vale (é como os formatos dos alvos são declarados). */
+	static Map<String, String> constants(String name, String source, String macros) throws ShaderCompiler.Failure {
+		String bare = COMMENT_BLOCK.matcher(source).replaceAll(m -> {
+			if (m.group().startsWith("//")) return "";
+			StringBuilder kept = new StringBuilder();
+			Matcher constant = CONSTANT.matcher(m.group());
+			while (constant.find()) kept.append(constant.group()).append('\n');
+			return Matcher.quoteReplacement(kept.toString());
+		});
+		Map<String, String> out = new LinkedHashMap<>();
+		Matcher constant = CONSTANT.matcher(preprocess(name, bare, macros, Shaderc.shaderc_fragment_shader));
+		while (constant.find()) out.put(constant.group(1), constant.group(2).strip());
+		return out;
+	}
+
 	/**
 	 * Traduz todos os programas de uma pasta de {@link ShaderPack#folder}. Erro num programa vira {@link Result#error}.
 	 *
@@ -139,13 +188,13 @@ public final class ShaderPrograms {
 		StringBuilder defines = new StringBuilder();
 		options.forEach((name, value) -> defines.append("#define ").append(name).append(' ').append(value).append('\n'));
 		// os recursos vêm do próprio arquivo: a primeira leitura os descobre, a segunda enxerga as macros deles
-		Map<String, String> first = properties(text, macros(env, Set.of()) + defines);
+		Map<String, String> first = properties(text, macros(env, Set.of()) + defines, PROPERTY);
 		Set<String> features = new LinkedHashSet<>();
 		for (String key : optional ? List.of("iris.features.required", "iris.features.optional") : List.of("iris.features.required")) {
 			for (String feature : first.getOrDefault(key, "").split("[\\s,]+")) if (feature.matches("\\w+")) features.add(feature);
 		}
 		String macros = macros(env, features);
-		Map<String, String> properties = properties(text, macros + defines);
+		Map<String, String> properties = properties(text, macros + defines, PROPERTY);
 
 		List<String> disabled = new ArrayList<>();
 		List<CompletableFuture<Result>> results = new ArrayList<>();

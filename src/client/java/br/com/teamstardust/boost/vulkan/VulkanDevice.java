@@ -52,6 +52,9 @@ import org.lwjgl.vulkan.VkSemaphoreTypeCreateInfo;
 import org.lwjgl.vulkan.VkSemaphoreWaitInfo;
 
 final class VulkanDevice implements GpuDeviceBackend {
+	/** O único; para o que é criado fora das interfaces do jogo. */
+	static VulkanDevice current;
+
 	private static final int BUFFER_USAGE = VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT
 		| VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT
 		| VK_BUFFER_USAGE_UNIFORM_TEXEL_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
@@ -94,6 +97,7 @@ final class VulkanDevice implements GpuDeviceBackend {
 	private final List<String> extensions;
 
 	VulkanDevice(VulkanBackend.Context context, long window, ShaderSource defaultShaderSource, Runnable onFirstPresent) {
+		current = this;
 		this.window = window;
 		this.defaultShaderSource = defaultShaderSource;
 		this.instance = context.instance();
@@ -200,6 +204,10 @@ final class VulkanDevice implements GpuDeviceBackend {
 
 	@Override
 	public GpuTexture createTexture(String label, int usage, TextureFormat format, int width, int height, int depthOrLayers, int mipLevels) {
+		return createTexture(label, usage, format, Vk.format(format), width, height, depthOrLayers, mipLevels);
+	}
+
+	GpuTexture createTexture(String label, int usage, TextureFormat format, int vkFormat, int width, int height, int depthOrLayers, int mipLevels) {
 		int imageUsage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 		if ((usage & GpuTexture.USAGE_TEXTURE_BINDING) != 0) imageUsage |= VK_IMAGE_USAGE_SAMPLED_BIT;
 		if ((usage & GpuTexture.USAGE_RENDER_ATTACHMENT) != 0) {
@@ -207,7 +215,7 @@ final class VulkanDevice implements GpuDeviceBackend {
 		}
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			var info = VkImageCreateInfo.calloc(stack).sType$Default()
-				.imageType(VK_IMAGE_TYPE_2D).format(Vk.format(format)).mipLevels(mipLevels).arrayLayers(depthOrLayers)
+				.imageType(VK_IMAGE_TYPE_2D).format(vkFormat).mipLevels(mipLevels).arrayLayers(depthOrLayers)
 				.samples(VK_SAMPLE_COUNT_1_BIT).tiling(VK_IMAGE_TILING_OPTIMAL).usage(imageUsage)
 				.flags((usage & GpuTexture.USAGE_CUBEMAP_COMPATIBLE) != 0 ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0);
 			info.extent().set(width, height, 1);
@@ -215,7 +223,7 @@ final class VulkanDevice implements GpuDeviceBackend {
 			var image = stack.mallocLong(1);
 			var pointer = stack.mallocPointer(1);
 			Vk.check(vmaCreateImage(allocator, info, allocation, image, pointer, null), "vmaCreateImage " + width + "x" + height);
-			var texture = new VulkanTexture(this, usage, label == null ? "" : label, format, width, height, depthOrLayers, mipLevels, image.get(0), pointer.get(0));
+			var texture = new VulkanTexture(this, usage, label == null ? "" : label, format, vkFormat, width, height, depthOrLayers, mipLevels, image.get(0), pointer.get(0));
 			live.add(texture);
 			encoder.initialize(texture);
 			return texture;

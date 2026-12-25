@@ -80,8 +80,12 @@ final class VulkanPipeline implements CompiledRenderPipeline {
 			var result = new Compiled(vertex, fragment, setLayout, out.get(0), spirv.program());
 			// a variante mais comum já sai pronta do pool
 			boolean depth = info.wantsDepthTexture();
-			synchronized (variants) {
-				variants.put(key(VK_FORMAT_R8G8B8A8_UNORM, depth), create(result, VK_FORMAT_R8G8B8A8_UNORM, depth));
+			// os de shader pack só rodam nos alvos do pacote, cujos formatos só o passe sabe
+			if (!info.getLocation().getPath().startsWith("pack/")) {
+				int[] formats = {VK_FORMAT_R8G8B8A8_UNORM};
+				synchronized (variants) {
+					variants.put(key(VK_FORMAT_R8G8B8A8_UNORM, 1, depth), create(result, formats, 1, depth));
+				}
 			}
 			return result;
 		} catch (Exception e) {
@@ -130,18 +134,20 @@ final class VulkanPipeline implements CompiledRenderPipeline {
 		return info.getVertexFormat().getVertexSize() > 0;
 	}
 
-	private static int key(int colorFormat, boolean depth) {
-		return colorFormat << 1 | (depth ? 1 : 0);
+	/** @param formats identifica o conjunto de anexos: o formato, se há um só */
+	private static int key(int formats, int writes, boolean depth) {
+		return formats << 9 | writes << 1 | (depth ? 1 : 0);
 	}
 
-	long variant(int colorFormat, boolean depth) {
+	/** @param writes um bit por anexo que o programa escreve */
+	long variant(int id, int[] formats, int writes, boolean depth) {
 		Compiled c = compiled.join();
 		synchronized (variants) {
-			return variants.computeIfAbsent(key(colorFormat, depth), k -> create(c, colorFormat, depth));
+			return variants.computeIfAbsent(key(id, writes, depth), k -> create(c, formats, writes, depth));
 		}
 	}
 
-	private long create(Compiled c, int colorFormat, boolean depth) {
+	private long create(Compiled c, int[] formats, int writes, boolean depth) {
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			var stages = VkPipelineShaderStageCreateInfo.calloc(2, stack);
 			stages.get(0).sType$Default().stage(VK_SHADER_STAGE_VERTEX_BIT).module(c.vertex).pName(stack.UTF8("main"));
@@ -185,16 +191,20 @@ final class VulkanPipeline implements CompiledRenderPipeline {
 				depthStencil.depthTestEnable(true).depthWriteEnable(state.writeDepth()).depthCompareOp(Vk.compare(state.depthTest()));
 			}
 			var color = info.getColorTargetState();
-			var attachment = VkPipelineColorBlendAttachmentState.calloc(1, stack).colorWriteMask(color.writeMask());
-			color.blendFunction().ifPresent(blend -> attachment.get(0).blendEnable(true)
-				.srcColorBlendFactor(Vk.factor(blend.sourceColor())).dstColorBlendFactor(Vk.factor(blend.destColor()))
-				.srcAlphaBlendFactor(Vk.factor(blend.sourceAlpha())).dstAlphaBlendFactor(Vk.factor(blend.destAlpha()))
-				.colorBlendOp(VK_BLEND_OP_ADD).alphaBlendOp(VK_BLEND_OP_ADD));
+			var attachment = VkPipelineColorBlendAttachmentState.calloc(formats.length, stack);
+			for (int i = 0; i < formats.length; i++) {
+				var state_i = attachment.get(i);
+				state_i.colorWriteMask((writes >> i & 1) != 0 ? color.writeMask() : 0);
+				color.blendFunction().ifPresent(blend -> state_i.blendEnable(true)
+					.srcColorBlendFactor(Vk.factor(blend.sourceColor())).dstColorBlendFactor(Vk.factor(blend.destColor()))
+					.srcAlphaBlendFactor(Vk.factor(blend.sourceAlpha())).dstAlphaBlendFactor(Vk.factor(blend.destAlpha()))
+					.colorBlendOp(VK_BLEND_OP_ADD).alphaBlendOp(VK_BLEND_OP_ADD));
+			}
 			var blend = VkPipelineColorBlendStateCreateInfo.calloc(stack).sType$Default().pAttachments(attachment);
 			var dynamic = VkPipelineDynamicStateCreateInfo.calloc(stack).sType$Default()
 				.pDynamicStates(stack.ints(VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR));
 			var rendering = VkPipelineRenderingCreateInfo.calloc(stack).sType$Default()
-				.colorAttachmentCount(1).pColorAttachmentFormats(stack.ints(colorFormat))
+				.colorAttachmentCount(formats.length).pColorAttachmentFormats(stack.ints(formats))
 				.depthAttachmentFormat(depth ? VK_FORMAT_D32_SFLOAT : VK_FORMAT_UNDEFINED);
 
 			var create = VkGraphicsPipelineCreateInfo.calloc(1, stack).sType$Default().pNext(rendering)

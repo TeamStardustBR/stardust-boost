@@ -1,5 +1,6 @@
 package br.com.teamstardust.boost;
 
+import br.com.teamstardust.boost.pack.Shaders;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -19,6 +20,8 @@ final class AutoBench {
 	/** Onde a cena translúcida é montada, na frente da câmera (que olha para +z). */
 	private static final String POOL = "~-1 ~-1 ~3 ~6 ~2 ~7";
 	private static final int LOAD_PLACES = Integer.getInteger("stardust.bench.load", 0);
+	private static final boolean SCENES = System.getProperty("stardust.bench.cenas") != null;
+	private static int scene, sceneTicks;
 	private static LoadBench load;
 	private static boolean opened;
 	private static int ticks, benchDoneAt;
@@ -45,6 +48,10 @@ final class AutoBench {
 		if (mc.player == null || mc.screen != null) return;
 		ticks++;
 		if (ticks == 40) prepareScene(mc);
+		if (SCENES) {
+			if (ticks >= WARMUP_TICKS / 2) scenes(mc);
+			return;
+		}
 		if (LOAD_PLACES > 0) {
 			if (ticks == 100) {
 				command(mc, "gamemode spectator");
@@ -87,6 +94,47 @@ final class AutoBench {
 		if (t == 75) command(mc, "fill " + POOL + " air");
 		if (t == 80) command(mc, "tick unfreeze");
 		if (t == 90) mc.stop();
+	}
+
+	/** Capturas para conferir shader packs: cada cena são comandos, espera, captura. */
+	private static final String[][] SCENE_LIST = {
+		{"meio-dia", "200", "gamemode creative", "tp @s ~ ~14 ~ 0 15", "tick freeze"},
+		{"entardecer", "60", "time set 12400", "tp @s ~ ~ ~ -90 5"},
+		{"noite", "60", "time set 18000"},
+		{"agua", "100", "time set noon", "tp @s ~ ~ ~ 0 25", "fill ~-6 ~-16 ~4 ~6 ~-9 ~16 glass", "fill ~-5 ~-15 ~5 ~5 ~-9 ~15 water",
+			"tp @s ~ ~-5 ~ 0 35"},
+		{"submerso", "60", "tp @s ~ ~-8 ~9 0 0"},
+		{"mobs", "80", "tp @s ~ ~14 ~-9 0 30", "fill ~-4 ~-2 ~2 ~4 ~-2 ~9 stone", "summon cow ~-1 ~-1 ~5 {NoAI:1b}", "summon zombie ~2 ~-1 ~6 {NoAI:1b}",
+			"setblock ~ ~-1 ~6 chest", "setblock ~1 ~-1 ~4 torch", "setblock ~-2 ~-1 ~4 oak_leaves"},
+		{"nether", "300", "execute in minecraft:the_nether run tp @s 0 90 0 0 20", "gamemode spectator"},
+		{"end", "300", "execute in minecraft:the_end run tp @s 100 90 0 90 20"},
+		{"volta", "300", "execute in minecraft:overworld run tp @s 8 120 8 0 30", "gamemode creative"},
+		{"recarga", "300", "#reload"},
+		{"janela", "200", "#resize"},
+	};
+
+	private static void scenes(Minecraft mc) {
+		// "1" = todas; outro número = só as primeiras
+		int limit = Integer.getInteger("stardust.bench.cenas", 1);
+		if (scene >= (limit <= 1 ? SCENE_LIST.length : Math.min(limit, SCENE_LIST.length))) {
+			if (++sceneTicks == 20) mc.stop();
+			return;
+		}
+		String[] current = SCENE_LIST[scene];
+		int wait = Integer.parseInt(current[1]);
+		mc.player.getAbilities().flying = true;
+		// um comando a cada 10 ticks: os relativos precisam do teleporte anterior já aplicado
+		int i = sceneTicks / 10 + 2;
+		if (sceneTicks % 10 == 0 && i < current.length) {
+			if (current[i].equals("#reload")) mc.reloadResourcePacks();
+			else if (current[i].equals("#resize")) mc.getWindow().toggleFullScreen(); // o compositor ignora um tamanho pedido
+			else command(mc, current[i]);
+		}
+		if (++sceneTicks < wait + current.length * 10 || mc.getOverlay() != null) return;
+		shot(mc, current[0] + "-" + com.mojang.blaze3d.systems.RenderSystem.getDevice().getBackendName() + (Shaders.configuredPack() ? "" : "-sem") + ".png");
+		StardustBoost.LOGGER.info("BENCH cena {}", current[0]);
+		scene++;
+		sceneTicks = 0;
 	}
 
 	private static void command(Minecraft mc, String command) {

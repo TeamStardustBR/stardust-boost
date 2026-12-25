@@ -211,7 +211,9 @@ public final class VulkanBackend implements GpuBackend {
 			var features = VkPhysicalDeviceFeatures2.calloc(stack).sType$Default().pNext(features12.address());
 			features.features().multiDrawIndirect(true).drawIndirectFirstInstance(true)
 				.samplerAnisotropy(supported.samplerAnisotropy()).fillModeNonSolid(supported.fillModeNonSolid())
-				.fragmentStoresAndAtomics(supported.fragmentStoresAndAtomics());
+				.fragmentStoresAndAtomics(supported.fragmentStoresAndAtomics())
+				// shader packs: alvos com máscaras de escrita diferentes no mesmo passe
+				.independentBlend(supported.independentBlend());
 
 			List<String> enabled = new ArrayList<>(List.of(VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME));
 			if (extensions(candidate.physical).contains("VK_KHR_portability_subset")) enabled.add("VK_KHR_portability_subset");

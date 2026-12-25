@@ -23,9 +23,24 @@ public final class ShaderTranslator {
 	/** Campo do bloco std140; {@code count} é zero quando não é array. */
 	public record Field(String type, String name, int count, int offset) {}
 
-	/** @param drawBuffers a saída n vai para o colortex {@code drawBuffers.get(n)} */
+	/**
+	 * @param drawBuffers a saída n vai para o colortex {@code drawBuffers.get(n)}
+	 * @param defaults valor inicial dos uniforms que o fonte declara com um
+	 */
 	public record Program(String vertex, String fragment, List<Integer> drawBuffers, List<Field> uniforms, int uniformsSize,
-			List<String> attributes) {}
+			List<String> attributes, Map<String, String> defaults) {}
+
+	/**
+	 * Como o programa se encaixa num desenho do jogo.
+	 *
+	 * @param blocks blocos de uniforms do jogo, declarados nos dois estágios
+	 * @param inputs declarações de entrada só do vértice (atributos do formato)
+	 * @param defines nomes {@code stardust_*} que vêm dos blocos ou atributos do jogo, e não do nosso bloco
+	 * @param reserved nomes usados pelas declarações acima, que o pacote não pode ocupar
+	 * @param locations posição do anexo de cada colortex, ou {@code -1} se não há; nulo mantém as saídas
+	 * @param alphaRef descarta a saída 0 com alfa abaixo disso; negativo não testa
+	 */
+	public record Game(String blocks, String inputs, Map<String, String> defines, Set<String> reserved, int[] locations, float alphaRef) {}
 
 	public record Compute(String source, List<Field> uniforms, int uniformsSize) {}
 
@@ -214,7 +229,7 @@ public final class ShaderTranslator {
 		return type.matches("[iu]?(sampler|image)\\w+|atomic_uint");
 	}
 
-	private static void declarations(Stage stage, Map<String, String[]> uniforms) {
+	private static void declarations(Stage stage, Map<String, String[]> uniforms, Map<String, String> defaults) {
 		Map<String, String> constants = new LinkedHashMap<>();
 		Pattern constant = Pattern.compile("\\bconst\\s+u?int\\s+(\\w+)\\s*=\\s*(\\d+)");
 		stage.segments.forEach(s -> {
@@ -245,6 +260,7 @@ public final class ShaderTranslator {
 					String size = v.array.replaceAll("[\\[\\]\\s]", "");
 					if (!v.array.isEmpty() && !size.matches("\\d+")) throw new IllegalStateException("tamanho do array " + v.name + " não é um número: " + v.array);
 					// o valor inicial (uniform com padrão) não existe em bloco; quem preenche o bloco dá o padrão
+					if (d[2] != null) defaults.put(v.name, d[2].strip());
 					String[] type = {v.type, size.isEmpty() ? "0" : size};
 					String[] old = uniforms.putIfAbsent(v.name, type);
 					if (old != null && (!old[0].equals(type[0]) || !old[1].equals(type[1]))) {
@@ -323,7 +339,8 @@ public final class ShaderTranslator {
 	}
 
 	/** Declarações que o corpo passa a precisar por causa das trocas. */
-	private static String helpers(Stage stage, Geometry geometry, boolean vertex, Map<String, String[]> uniforms, List<String> attributes) {
+	private static String helpers(Stage stage, Geometry geometry, boolean vertex, Map<String, String[]> uniforms, List<String> attributes,
+			Set<String> provided) {
 		StringBuilder out = new StringBuilder();
 		if (stage.uses("stardust_Fog")) out.append("struct stardust_Fog { vec4 color; float density; float start; float end; float scale; };\n");
 		if (stage.uses("stardust_TextureMatrix")) {
@@ -336,7 +353,7 @@ public final class ShaderTranslator {
 		if (vertex) {
 			String[][] inputs = {{"vec3", "stardust_Position"}, {"vec4", "stardust_Color"}, {"vec3", "stardust_Normal"}, {"vec2", "stardust_UV0"}, {"vec2", "stardust_UV2"}};
 			for (String[] input : inputs) {
-				if (!stage.uses(input[1]) && !(ftransform && input[1].equals("stardust_Position"))) continue;
+				if (provided.contains(input[1]) || !stage.uses(input[1]) && !(ftransform && input[1].equals("stardust_Position"))) continue;
 				out.append("in ").append(input[0]).append(' ').append(input[1]).append(";\n");
 				attributes.add(input[1]);
 			}
@@ -348,6 +365,7 @@ public final class ShaderTranslator {
 			boolean implicit = ftransform && (geometry != Geometry.FULLSCREEN && (builtin[1].endsWith("ModelViewMat") || builtin[1].endsWith("ProjMat"))
 				|| geometry == Geometry.TERRAIN && builtin[1].endsWith("ChunkOffset"));
 			// mc_chunkFade (FADE_VARIABLE) é fornecido sem declaração
+			if (provided.contains(builtin[1])) continue;
 			if (implicit || stage.uses(builtin[1]) && !stage.declares("(?:in|uniform|attribute)\\s+float", builtin[1])) uniforms.putIfAbsent(builtin[1], new String[] {builtin[0], "0"});
 		}
 		return out.toString();
@@ -443,10 +461,19 @@ public final class ShaderTranslator {
 	}
 
 	public static Program translate(Geometry geometry, String vertexSource, String fragmentSource) {
+		return translate(geometry, vertexSource, fragmentSource, null);
+	}
+
+	public static Program translate(Geometry geometry, String vertexSource, String fragmentSource, Game game) {
 		Stage vertex = new Stage(vertexSource), fragment = new Stage(fragmentSource);
 		Map<String, String[]> uniforms = new LinkedHashMap<>();
+		Map<String, String> defaults = new LinkedHashMap<>();
 		for (Stage stage : List.of(vertex, fragment)) {
 			rename(stage);
+			// antes das trocas: o código do pacote não pode esconder os nomes que os blocos e atributos do jogo usam
+			if (game != null) game.reserved.forEach(n -> {
+				if (stage.uses(n)) stage.rename(n, "stardust_l_" + n);
+			});
 			builtins(stage, geometry, stage == vertex);
 		}
 		// gl_Color lido no fragmento sem o vértice escrever gl_FrontColor: passa a cor do vértice
@@ -456,10 +483,11 @@ public final class ShaderTranslator {
 			vertex.add(vertex.segments.size(), "\nvoid main() { stardust_FrontColor = " + (geometry == Geometry.FULLSCREEN ? "vec4(1.0)" : "stardust_Color")
 				+ "; stardust_body(); }\n");
 		}
-		for (Stage stage : List.of(vertex, fragment)) declarations(stage, uniforms);
+		for (Stage stage : List.of(vertex, fragment)) declarations(stage, uniforms, defaults);
 		List<String> attributes = new ArrayList<>();
-		String vertexHelpers = helpers(vertex, geometry, true, uniforms, attributes);
-		String fragmentHelpers = helpers(fragment, geometry, false, uniforms, new ArrayList<>());
+		Set<String> provided = game == null ? Set.of() : game.defines.keySet();
+		String vertexHelpers = helpers(vertex, geometry, true, uniforms, attributes, provided);
+		String fragmentHelpers = helpers(fragment, geometry, false, uniforms, new ArrayList<>(), provided);
 		// no 330 o nome de um membro do bloco é global nos dois estágios
 		for (Stage stage : List.of(vertex, fragment)) {
 			Set<String> globals = stage.globals();
@@ -518,8 +546,18 @@ public final class ShaderTranslator {
 				v.layout = "location = " + (numbered.matches() ? Integer.parseInt(numbered.group(1)) : next);
 			}
 			next++;
+			if (game != null && game.locations != null) {
+				Matcher at = Pattern.compile("location\\s*=\\s*(\\d+)").matcher(v.layout);
+				int location = at.find() ? attachment(game.locations, targets, Integer.parseInt(at.group(1))) : -1;
+				if (location < 0) {
+					v.text = v.type + " " + v.name + v.array + ";"; // alvo que o passe não tem
+					continue;
+				}
+				v.layout = "location = " + location;
+			}
 			v.text = "layout(" + v.layout + ") " + declare("", "out", v, v.name);
 		}
+		StringBuilder wrapper = new StringBuilder();
 		if (fragment.uses("stardust_FragData")) {
 			int count = fragment.targets != null ? targets.size() : 1;
 			Pattern index = Pattern.compile("\\bstardust_FragData\\s*\\[\\s*([^\\]]*?)\\s*\\]");
@@ -527,7 +565,22 @@ public final class ShaderTranslator {
 				Matcher m = index.matcher(s);
 				while (m.find()) count = Math.max(count, m.group(1).matches("\\d") ? Integer.parseInt(m.group(1)) + 1 : 8);
 			}
-			fragmentHelpers += "layout(location = 0) out vec4 stardust_FragData[" + count + "];\n";
+			if (game == null || game.locations == null) {
+				fragmentHelpers += "layout(location = 0) out vec4 stardust_FragData[" + count + "];\n";
+			} else {
+				// cada saída vai para o anexo do seu colortex: no Vulkan não há como remapear fora do shader
+				fragmentHelpers += "vec4 stardust_FragData[" + count + "];\n";
+				StringBuilder copy = new StringBuilder();
+				if (game.alphaRef >= 0) copy.append("\tif (stardust_FragData[0].a < ").append(game.alphaRef).append(") discard;\n");
+				for (int n = 0; n < count; n++) {
+					int location = attachment(game.locations, targets, n);
+					if (location < 0) continue;
+					fragmentHelpers += "layout(location = " + location + ") out vec4 stardust_Out" + n + ";\n";
+					copy.append("\tstardust_Out").append(n).append(" = stardust_FragData[").append(n).append("];\n");
+				}
+				fragment.rename("main", "stardust_fragment");
+				wrapper.append("\nvoid main() {\n\tstardust_fragment();\n").append(copy).append("}\n");
+			}
 		}
 
 		int[] size = {0};
@@ -536,10 +589,22 @@ public final class ShaderTranslator {
 		if (vertex.uses("stardust_ftransform")) vertexHelpers += "vec4 stardust_ftransform() { return " + ftransform(geometry) + "; }\n";
 		for (Stage stage : List.of(vertex, fragment)) extensions(stage);
 		String fragmentShadow = shadow(fragment, true), vertexShadow = shadow(vertex, false);
+		StringBuilder shared = new StringBuilder();
+		if (game != null) {
+			shared.append(game.blocks);
+			game.defines.forEach((name, value) -> shared.append("#define ").append(name).append(' ').append(value).append('\n'));
+		}
 		return new Program(
-			header("330 core", vertex) + block + vertexHelpers + vertexShadow + "#line 1\n" + vertex.body(),
-			header("330 core", fragment) + block + fragmentHelpers + fragmentShadow + "#line 1\n" + fragment.body(),
-			targets, fields, size[0], List.copyOf(attributes));
+			header("330 core", vertex) + block + shared + (game == null ? "" : game.inputs) + vertexHelpers + vertexShadow + "#line 1\n"
+				+ vertex.body(),
+			header("330 core", fragment) + block + shared + fragmentHelpers + fragmentShadow + "#line 1\n" + fragment.body() + wrapper,
+			targets, fields, size[0], List.copyOf(attributes), defaults);
+	}
+
+	private static int attachment(int[] locations, List<Integer> targets, int output) {
+		if (output >= targets.size()) return -1;
+		int target = targets.get(output);
+		return target < locations.length ? locations[target] : -1;
 	}
 
 	/** shadow2D e afins devolviam vec4; o texture() de um sampler de sombra devolve float. */
@@ -559,7 +624,7 @@ public final class ShaderTranslator {
 		Stage stage = new Stage(source);
 		Map<String, String[]> uniforms = new LinkedHashMap<>();
 		rename(stage);
-		declarations(stage, uniforms);
+		declarations(stage, uniforms, new LinkedHashMap<>());
 		stage.variables.values().forEach(list -> list.forEach(v -> v.text = "uniform".equals(v.kind) ? opaqueText(v) : declare(v.qualifiers, v.kind, v, v.name)));
 		Set<String> globals = stage.globals();
 		for (String name : uniforms.keySet()) {
