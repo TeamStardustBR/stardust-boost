@@ -2,7 +2,7 @@
 
 Mod Fabric de otimização de FPS para Minecraft 26.1.2 (somente cliente). Não usa Sodium nem VulkanMod.
 
-**Estado:** OpenGL e Vulkan próprios funcionam em desenvolvimento. A compatibilidade com Iris está pausada (branch `feat/ponte-iris`);
+**Estado:** OpenGL e Vulkan próprios funcionam, também com o jar final numa instalação sem Gradle. A compatibilidade com Iris está pausada (branch `feat/ponte-iris`);
 com o Iris instalado, o mod usa sempre OpenGL. Etapas em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-stardust-boost-design.md).
 
 ## O que já faz
@@ -12,6 +12,8 @@ com o Iris instalado, o mod usa sempre OpenGL. Etapas em [docs/superpowers/specs
 - Desenha o terreno com uma chamada indireta por lote, em vez de uma por seção. Sem suporte na GPU, usa o caminho do jogo.
 - Não envia à GPU as faces de bloco viradas para o lado oposto da câmera.
 - Não envia à GPU seções do mapa fora da tela.
+- Não desenha seções escondidas atrás de outro terreno: a GPU testa a caixa de cada uma no mesmo quadro. Desliga sozinho quando
+  esconde pouco. Exige OpenGL com compute e SSBO, ou Vulkan com `fragmentStoresAndAtomics`.
 - Não prepara nem desenha entidades, baús e placas totalmente atrás de blocos opacos (linhas traçadas em outra thread).
 - Carrega até 64 chunks ao mesmo tempo no mundo local, em vez de 4.
 - Oferece um backend Vulkan próprio, com thread de envio e apresentação e compilação de shaders em várias threads.
@@ -22,8 +24,29 @@ Exige Vulkan 1.3 com push descriptors e desenho indireto. Se não houver suporte
 chegou ao primeiro quadro, o jogo abre em OpenGL e o log diz o motivo.
 
 ## Medições
-GTX 1660 Super, Xeon E5-2620 v3, 1080p, 12 chunks, F3 fechado, 25/12/2026.
-Havia outro Minecraft aberto: compare as colunas entre si, não os valores absolutos.
+GTX 1660 Super, Xeon E5-2620 v3, janela de 1920x1014, 25/12/2026. FPS médio / 1% low.
+
+### Mod completo contra o jogo sem o mod
+Uma rodada de cada. "Sem" no Vulkan é o jogo original desenhando pelo backend Vulkan do mod.
+
+| Cena | OpenGL sem | OpenGL com | Vulkan sem | Vulkan com |
+|---|---|---|---|---|
+| Paisagem, 12 chunks | 525/149 | **762/259** (+45%) | 620/179 | **856/311** (+38%) |
+| Paisagem, 24 chunks | 280/77 | **597/181** (+113%) | 309/74 | **635/206** (+106%) |
+| 12 chunks + 150 mobs | 447/118 | **552/231** (+24%) | 473/123 | **623/237** (+32%) |
+| Sala fechada, 150 mobs e 210 baús fora | não medido | não medido | 307/76 | **1151/324** (+275%) |
+
+### Corte atrás dos morros, isolado (`-Pbase=morros`)
+
+| Cena | OpenGL | Vulkan |
+|---|---|---|
+| 24 chunks | 416/133 → 607/206 (+46%) | 432/115 → 609/224 (+41%) |
+| 12 chunks | 715/253 → 756/254 (+6%) | 797/290 → 844/320 (+6%) |
+
+As medições abaixo são de etapas anteriores, cada uma com o que existia na época.
+
+### Etapa 1
+12 chunks, F3 fechado. Havia outro Minecraft aberto: compare as colunas entre si, não os valores absolutos.
 
 | Cena | Sem o mod | Com o mod | Ganho |
 |---|---|---|---|

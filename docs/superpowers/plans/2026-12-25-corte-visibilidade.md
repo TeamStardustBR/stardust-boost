@@ -39,3 +39,8 @@ Teste feito na GPU, no mesmo quadro, sem ler resultado de volta na CPU. Nada som
 ## Pronto quando
 1. A imagem é igual em pelo menos 40 vistas, parado, e em quadros durante giro e caminhada, inclusive com dano e náusea.
 2. Cada corte fica apenas se render acima do ruído em mundo normal. Se perder na planície, desliga sozinho quando esconder pouco.
+
+## Resultado
+Os dois cortes ficaram. Números no README. Imagem comparada em 64 vistas em cada backend, no primeiro quadro após religar o mod: só
+ruído de pixels isolados; as diferenças grandes no subsolo sumiram com a lista de seções do jogo estável.
+**Não verificado:** quadros durante giro e caminhada, dano e náusea, planície aberta, e o corte dos morros com as validation layers do Vulkan.
