@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "stardust-iris-bridge",
+  "version": "0.9.0",
+  "provides": ["sodium"],
+  "name": "Stardust Boost: ponte para o Iris",
+  "description": "Permite abrir o Iris sem o Sodium, com código próprio. Shaders ainda não funcionam e ficam desativados.",
+  "authors": ["Team Stardust"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "mixins": ["stardust-iris-bridge.mixins.json"],
+  "depends": {
+    "minecraft": "26.1.2",
+    "iris": "1.11.x"
+  }
+}

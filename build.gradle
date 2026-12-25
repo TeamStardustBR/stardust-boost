@@ -23,6 +23,36 @@ loom {
 	}
 }
 
+// mod aninhado à parte: sem o Iris o loader o ignora e nenhum outro mod vê um "sodium" falso
+sourceSets.create('irisBridge') {
+	compileClasspath += sourceSets.client.compileClasspath
+}
+
+def irisBridgeJar = tasks.register('irisBridgeJar', Jar) {
+	from sourceSets.irisBridge.output
+	archiveFileName = 'stardust-iris-bridge.jar'
+	destinationDirectory = layout.buildDirectory.dir('irisBridge')
+}
+
+tasks.named('jar') {
+	from(irisBridgeJar) { into 'META-INF/jars' }
+}
+
+// -Piris: runClient com o Iris e a ponte
+if (providers.gradleProperty('iris').present) {
+	loom.mods.create('stardust-iris-bridge') { sourceSet sourceSets.irisBridge }
+	repositories {
+		exclusiveContent {
+			forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+			filter { includeGroup 'maven.modrinth' }
+		}
+	}
+	dependencies {
+		clientRuntimeOnly "maven.modrinth:iris:${iris_version}"
+		clientRuntimeOnly sourceSets.irisBridge.output
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${loader_version}"
