@@ -23,8 +23,9 @@ Mod Fabric de otimização para Minecraft 26.1.2, da Team Stardust.
    já está em 100% e o FPS médio não sobe. As faces de cada seção
    são agrupadas por direção ao montar a malha, e os grupos de costas para a câmera não são enviados: +14% com 12 chunks
    e +35% com 24. A camada translúcida fica de fora, porque depende da ordem de distância.
-3. **Ponte Iris.** O Iris 1.11.4 exige `sodium 0.9.x`; 55 das 960 classes dele usam 126 classes do Sodium,
+3. **Ponte Iris (pausada).** O Iris 1.11.4 exige `sodium 0.9.x`; 55 das 960 classes dele usam 126 classes do Sodium,
    quase todas do terreno. O mod declara `provides: sodium` e implementa essas classes sobre a etapa 2, por isso
    vem depois dela. Só OpenGL. Risco: atualizações do Iris podem quebrar a ponte.
-4. **Backend Vulkan próprio.** Implementa as interfaces acima com LWJGL Vulkan, VMA e shaderc, escolhido nas
-   opções e com volta automática ao OpenGL se falhar. Independe das etapas 2 e 3; shaders do Iris não rodam nele.
+4. **Backend Vulkan próprio (feita).** Implementa as interfaces acima com LWJGL Vulkan, VMA e shaderc, escolhido em
+   `config/stardust-boost.properties` e com volta automática ao OpenGL se falhar. Shaders do Iris não rodam nele.
+5. **Cortes de visibilidade e carregamento.** Entidades escondidas, seções fora da tela e mais chunks por vez no mundo local (feitos).

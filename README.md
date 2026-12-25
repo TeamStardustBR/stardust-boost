@@ -2,8 +2,8 @@
 
 Mod Fabric de otimização de FPS para Minecraft 26.1.2 (somente cliente). Não usa Sodium nem VulkanMod.
 
-**Estado:** as duas primeiras etapas, em OpenGL, funcionam. Vulkan e Iris **ainda não** estão implementados;
-veja as etapas em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-stardust-boost-design.md).
+**Estado:** OpenGL e Vulkan próprios funcionam em desenvolvimento. A compatibilidade com Iris está pausada (branch `feat/ponte-iris`);
+com o Iris instalado, o mod usa sempre OpenGL. Etapas em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-stardust-boost-design.md).
 
 ## O que já faz
 - Monta o HUD no máximo 60 vezes por segundo e o redesenha direto da GPU nos outros quadros.
@@ -11,6 +11,15 @@ veja as etapas em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-sta
 - Remove a segunda limpeza da tela e o efeito de contorno quando nada está brilhando.
 - Desenha o terreno com uma chamada indireta por lote, em vez de uma por seção. Sem suporte na GPU, usa o caminho do jogo.
 - Não envia à GPU as faces de bloco viradas para o lado oposto da câmera.
+- Não envia à GPU seções do mapa fora da tela.
+- Não prepara nem desenha entidades, baús e placas totalmente atrás de blocos opacos (linhas traçadas em outra thread).
+- Carrega até 64 chunks ao mesmo tempo no mundo local, em vez de 4.
+- Oferece um backend Vulkan próprio, com thread de envio e apresentação e compilação de shaders em várias threads.
+
+## Vulkan
+O OpenGL é o padrão. Para usar Vulkan, crie `config/stardust-boost.properties` com `backend=vulkan` e reinicie.
+Exige Vulkan 1.3 com push descriptors e desenho indireto. Se não houver suporte, ou se o último início em Vulkan não
+chegou ao primeiro quadro, o jogo abre em OpenGL e o log diz o motivo.
 
 ## Medições
 GTX 1660 Super, Xeon E5-2620 v3, 1080p, 12 chunks, F3 fechado, 25/12/2026.
@@ -42,6 +51,33 @@ Comparado ao terreno próprio sem o corte (`-Pbase=terreno`), em 1080p:
 | 24 chunks | 310→419 | +35% | 95→163 |
 
 Tudo junto contra o jogo sem o mod, em 1080p e 12 chunks: 541→719 FPS (+33%), 1% low 201→266.
+
+### OpenGL e Vulkan
+Janela de 1920x1014, com o mod (FPS médio / 1% low):
+
+| Cena | OpenGL | Vulkan |
+|---|---|---|
+| 12 chunks (2 rodadas) | 719/248 e 716/260 | 788/295 e 804/311 |
+| 24 chunks | 420/162 | 451/177 |
+| 12 chunks + 150 mobs | 583/168 | 656/231 |
+
+### Cortes de visibilidade, isolados (OpenGL, 12 chunks)
+
+| Corte | Cena | FPS médio | Ganho | 1% low |
+|---|---|---|---|---|
+| Fora da tela (`-Pbase=visao`) | Paisagem, 2 rodadas | 700→724 e 711→725 | +3% e +2% | 213→266 e 239→246 |
+| Entidades (`-Pbase=entidades`) | Sala fechada, 150 mobs e 210 baús fora | 325→925 | +184% | 65→293 |
+| Entidades | Campo aberto, 150 mobs | 550→580 | +5% (1 rodada) | 130→256 |
+
+### Carregamento do terreno
+Tempo do teleporte até os 533 chunks em volta estarem desenhados (`-Pload=4`, 12 chunks de distância, mundo local):
+
+| Terreno | Sem | Com |
+|---|---|---|
+| Já visitado (disco) | 2,17 e 1,70 s | 1,40 e 1,32 s |
+| Novo (gerado) | 35,2 e 32,0 s | 35,1 e 31,1 s |
+
+Gerar terreno novo continua no ritmo do jogo. Em servidores, quem controla o envio é o servidor.
 
 ## Uso
 - Requer Java 25 e Fabric API. Compilar: `./gradlew build` (o jar sai em `build/libs`).
