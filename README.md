@@ -2,8 +2,9 @@
 
 Mod Fabric de otimização de FPS para Minecraft 26.1.2 (somente cliente). Não usa Sodium nem VulkanMod.
 
-**Estado:** OpenGL e Vulkan próprios funcionam, também com o jar final numa instalação sem Gradle. A compatibilidade com Iris está pausada (branch `feat/ponte-iris`);
-com o Iris instalado, o mod usa sempre OpenGL. Etapas em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-stardust-boost-design.md).
+**Estado:** OpenGL e Vulkan próprios funcionam, também com o jar final numa instalação sem Gradle. Não funciona junto com o Iris:
+o Fabric avisa e não abre o jogo com os dois. O suporte próprio a shader packs está em [desenho](docs/superpowers/specs/2026-12-25-shader-packs-design.md).
+Etapas anteriores em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-stardust-boost-design.md).
 
 ## O que já faz
 - Monta o HUD no máximo 60 vezes por segundo e o redesenha direto da GPU nos outros quadros.
