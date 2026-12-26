@@ -27,4 +27,5 @@ Mod Fabric de otimização para Minecraft 26.1.2, da Team Stardust.
    O código ficou só na branch `feat/ponte-iris`.
 4. **Backend Vulkan próprio (feita).** Implementa as interfaces acima com LWJGL Vulkan, VMA e shaderc, escolhido em
    `config/stardust-boost.properties` e com volta automática ao OpenGL se falhar.
-5. **Cortes de visibilidade e carregamento.** Entidades escondidas, seções fora da tela e mais chunks por vez no mundo local (feitos).
+5. **Cortes de visibilidade e carregamento.** Entidades escondidas, seções fora da tela, mais chunks por vez no mundo local e baús
+   fechados na malha do terreno (feitos).

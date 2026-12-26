@@ -2,6 +2,6 @@
   "required": true,
   "package": "br.com.teamstardust.boost.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["BackendMixin", "BlockEntityRenderDispatcherMixin", "BufferBuilderAccessor", "ChunkSectionsToRenderMixin", "CommandEncoderAccessor", "CommandEncoderMixin", "CompiledSectionMeshMixin", "EntityRendererMixin", "GameRendererMixin", "GlCommandEncoderMixin", "GuiRendererMixin", "LevelRendererMixin", "MeshDataAccessor", "MinecraftMixin", "SectionCompilerMixin", "SectionRenderDispatcherMixin", "ShaderSourceMixin", "ThrottlingChunkTaskDispatcherMixin", "UberGpuBufferMixin", "WindowMixin"],
+  "client": ["BackendMixin", "BlockEntityRenderDispatcherMixin", "BufferBuilderAccessor", "ChestLidMixin", "ChestRendererMixin", "ChunkSectionsToRenderMixin", "CommandEncoderAccessor", "CommandEncoderMixin", "CompiledSectionMeshMixin", "EntityRendererMixin", "GameRendererMixin", "GlCommandEncoderMixin", "GuiRendererMixin", "LevelRendererMixin", "MeshDataAccessor", "MinecraftMixin", "SectionCompilerMixin", "SectionRenderDispatcherMixin", "ShaderSourceMixin", "ThrottlingChunkTaskDispatcherMixin", "UberGpuBufferMixin", "WindowMixin"],
   "injectors": { "defaultRequire": 1 }
 }

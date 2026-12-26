@@ -16,6 +16,8 @@ Etapas anteriores em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-
 - Não desenha seções escondidas atrás de outro terreno: a GPU testa a caixa de cada uma no mesmo quadro. Desliga sozinho quando
   esconde pouco. Exige OpenGL com compute e SSBO, ou Vulkan com `fragmentStoresAndAtomics`.
 - Não prepara nem desenha entidades, baús e placas totalmente atrás de blocos opacos (linhas traçadas em outra thread).
+- Desenha baús fechados junto com o terreno. O que abre, fecha ou está sendo quebrado volta ao desenho do jogo. Com shader pack,
+  todos seguem pelo jogo. Baús passam a ser vistos além dos 64 blocos do jogo.
 - Carrega até 64 chunks ao mesmo tempo no mundo local, em vez de 4.
 - Oferece um backend Vulkan próprio, com thread de envio e apresentação e compilação de shaders em várias threads.
 
@@ -92,6 +94,15 @@ Janela de 1920x1014, com o mod (FPS médio / 1% low):
 | Fora da tela (`-Pbase=visao`) | Paisagem, 2 rodadas | 700→724 e 711→725 | +3% e +2% | 213→266 e 239→246 |
 | Entidades (`-Pbase=entidades`) | Sala fechada, 150 mobs e 210 baús fora | 325→925 | +184% | 65→293 |
 | Entidades | Campo aberto, 150 mobs | 550→580 | +5% (1 rodada) | 130→256 |
+
+### Baús no terreno
+Depósito com cerca de 1200 baús à vista (`-Pbaus=1`), 12 chunks, 26/12/2026, uma rodada de cada:
+
+| Comparação | Sem | Com | Ganho |
+|---|---|---|---|
+| Só esta otimização (`-Pbase=baus`), OpenGL | 121/63 | 1006/286 | +730% |
+| Mod completo, OpenGL | 120/64 | 1000/280 | +735% |
+| Mod completo, Vulkan | 126/62 | 1044/308 | +732% |
 
 ### Carregamento do terreno
 Tempo do teleporte até os 533 chunks em volta estarem desenhados (`-Pload=4`, 12 chunks de distância, mundo local):

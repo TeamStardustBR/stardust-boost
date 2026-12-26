@@ -70,4 +70,9 @@ abstract class LevelRendererMixin {
 	private boolean stardust$blendOnlyIfDrawn(boolean show) {
 		return show && stardust$outlineDrawn;
 	}
+
+	@Inject(method = "destroyBlockProgress", at = @At("HEAD"))
+	private void stardust$cracked(int id, net.minecraft.core.BlockPos pos, int progress, CallbackInfo ci) {
+		if (progress >= 0 && progress < 10) br.com.teamstardust.boost.Chests.cracked(pos);
+	}
 }

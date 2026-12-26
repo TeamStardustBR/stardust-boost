@@ -165,6 +165,19 @@ final class AutoBench {
 			mc.player.connection.sendCommand("fill ~-10 ~ ~-10 ~10 ~ ~-6 minecraft:chest");
 			mc.player.connection.sendCommand("fill ~-10 ~ ~6 ~10 ~ ~10 minecraft:chest");
 		}
+		if (System.getProperty("stardust.bench.baus") != null) { // depósito no alto: 1200 baús à vista, em fileiras, com duplos e do End
+			mc.player.connection.sendCommand("execute in minecraft:overworld run tp @s 8.5 151 8.5 0 10");
+			mc.player.connection.sendCommand("fill -17 150 -17 33 150 33 smooth_stone");
+			for (int z = -16; z <= 32; z += 2) {
+				String kind = z % 8 == 0 ? "ender_chest" : z % 8 == 4 ? "trapped_chest" : "chest";
+				mc.player.connection.sendCommand("fill -16 151 " + z + " 32 151 " + z + " " + kind + "[facing=" + (z < 8 ? "south" : "north") + "]");
+			}
+			for (int x = -16; x < 32; x += 2) {
+				mc.player.connection.sendCommand("setblock " + x + " 151 18 chest[facing=north,type=left]");
+				mc.player.connection.sendCommand("setblock " + (x + 1) + " 151 18 chest[facing=north,type=right]");
+			}
+			mc.player.connection.sendCommand("fill 7 151 7 9 152 9 air");
+		}
 		int mobs = Integer.getInteger("stardust.bench.mobs", 0);
 		for (int i = 0; i < mobs; i++) {
 			double a = i * 2.399963, d = 4 + Math.sqrt(i) * 1.5; // espiral de Fermat em volta do jogador

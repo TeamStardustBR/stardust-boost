@@ -1,5 +1,6 @@
 package br.com.teamstardust.boost.mixin;
 
+import br.com.teamstardust.boost.Chests;
 import br.com.teamstardust.boost.pack.Shaders;
 import br.com.teamstardust.boost.pack.TerrainFormat;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -14,21 +15,41 @@ import net.minecraft.client.renderer.block.BlockQuadOutput;
 import net.minecraft.client.renderer.block.FluidRenderer;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.RenderSectionRegion;
 import net.minecraft.client.renderer.chunk.SectionCompiler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Com shader pack, anota o bloco de cada face e estende os vértices no fim da compilação. */
+/** Põe os baús fechados na malha. Com shader pack, anota o bloco de cada face e estende os vértices no fim da compilação. */
 @Mixin(SectionCompiler.class)
 abstract class SectionCompilerMixin {
+	@Shadow @Final private BlockEntityRenderDispatcher blockEntityRenderer;
+
+	@Shadow
+	private BufferBuilder getOrBeginLayer(Map<ChunkSectionLayer, BufferBuilder> started, SectionBufferBuilderPack buffers, ChunkSectionLayer layer) {
+		throw new AssertionError();
+	}
+
+	@WrapOperation(method = "compile", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/SectionCompiler;handleBlockEntity(Lnet/minecraft/client/renderer/chunk/SectionCompiler$Results;Lnet/minecraft/world/level/block/entity/BlockEntity;)V"))
+	private void stardust$chest(SectionCompiler self, SectionCompiler.Results results, BlockEntity blockEntity, Operation<Void> original,
+			@Local(argsOnly = true) RenderSectionRegion region, @Local(argsOnly = true) SectionBufferBuilderPack builders,
+			@Local Map<ChunkSectionLayer, BufferBuilder> started, @Local BlockState state) {
+		if (!Chests.mesh(blockEntityRenderer, region, blockEntity.getBlockPos(), state, blockEntity, () -> getOrBeginLayer(started, builders, ChunkSectionLayer.CUTOUT))) {
+			original.call(self, results, blockEntity);
+		}
+	}
+
 	@Inject(method = "compile", at = @At("HEAD"))
 	private void stardust$begin(CallbackInfoReturnable<SectionCompiler.Results> cir) {
 		if (Shaders.configuredPack()) TerrainFormat.begin();
