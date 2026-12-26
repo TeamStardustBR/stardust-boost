@@ -16,8 +16,8 @@ Etapas anteriores em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-
 - Não desenha seções escondidas atrás de outro terreno: a GPU testa a caixa de cada uma no mesmo quadro. Desliga sozinho quando
   esconde pouco. Exige OpenGL com compute e SSBO, ou Vulkan com `fragmentStoresAndAtomics`.
 - Não prepara nem desenha entidades, baús e placas totalmente atrás de blocos opacos (linhas traçadas em outra thread).
-- Desenha baús fechados junto com o terreno. O que abre, fecha ou está sendo quebrado volta ao desenho do jogo. Com shader pack,
-  todos seguem pelo jogo. Baús passam a ser vistos além dos 64 blocos do jogo.
+- Desenha baús, camas, shulkers e placas junto com o terreno. O que abre, fecha ou está sendo quebrado volta ao desenho do jogo,
+  e o texto das placas continua nele. Com shader pack, todos seguem pelo jogo. Passam a ser vistos além dos 64 blocos do jogo.
 - Carrega até 64 chunks ao mesmo tempo no mundo local, em vez de 4.
 - Oferece um backend Vulkan próprio, com thread de envio e apresentação e compilação de shaders em várias threads.
 
@@ -100,9 +100,23 @@ Depósito com cerca de 1200 baús à vista (`-Pbaus=1`), 12 chunks, 26/12/2026, 
 
 | Comparação | Sem | Com | Ganho |
 |---|---|---|---|
-| Só esta otimização (`-Pbase=baus`), OpenGL | 121/63 | 1006/286 | +730% |
+| Só esta otimização (`-Pbase=modelos`), OpenGL | 121/63 | 1006/286 | +730% |
 | Mod completo, OpenGL | 120/64 | 1000/280 | +735% |
 | Mod completo, Vulkan | 126/62 | 1044/308 | +732% |
+
+### Camas, shulkers e placas no terreno
+Cerca de 1200 blocos à vista (`-Pmoveis=`), 12 chunks, 26/12/2026, uma rodada de cada. Por tipo, só esta otimização (`-Pbase=modelos`):
+
+| Cena | Sem | Com | Ganho |
+|---|---|---|---|
+| Camas, OpenGL | 67/37 | 1261/292 | +1781% |
+| Shulkers, OpenGL | 171/85 | 1119/258 | +553% |
+| Placas penduradas sem texto, OpenGL | 67/32 | 1204/272 | +1686% |
+| Placas com 4 linhas de texto, OpenGL | 43/23 | 55/27 | +29% |
+| Tudo misturado, mod completo, OpenGL | 61/33 | 192/84 | +215% |
+| Tudo misturado, mod completo, Vulkan | 71/37 | 214/81 | +202% |
+
+Nas placas escritas, o que pesa é o texto, que ainda é montado pelo jogo a cada quadro.
 
 ### Carregamento do terreno
 Tempo do teleporte até os 533 chunks em volta estarem desenhados (`-Pload=4`, 12 chunks de distância, mundo local):

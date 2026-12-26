@@ -1,6 +1,6 @@
 package br.com.teamstardust.boost.mixin;
 
-import br.com.teamstardust.boost.Chests;
+import br.com.teamstardust.boost.StaticModels;
 import br.com.teamstardust.boost.pack.Shaders;
 import br.com.teamstardust.boost.pack.TerrainFormat;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -31,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Põe os baús fechados na malha. Com shader pack, anota o bloco de cada face e estende os vértices no fim da compilação. */
+/** Põe baús, camas, shulkers e placas parados na malha. Com shader pack, anota o bloco de cada face e estende os vértices no fim da compilação. */
 @Mixin(SectionCompiler.class)
 abstract class SectionCompilerMixin {
 	@Shadow @Final private BlockEntityRenderDispatcher blockEntityRenderer;
@@ -42,10 +42,11 @@ abstract class SectionCompilerMixin {
 	}
 
 	@WrapOperation(method = "compile", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/SectionCompiler;handleBlockEntity(Lnet/minecraft/client/renderer/chunk/SectionCompiler$Results;Lnet/minecraft/world/level/block/entity/BlockEntity;)V"))
-	private void stardust$chest(SectionCompiler self, SectionCompiler.Results results, BlockEntity blockEntity, Operation<Void> original,
+	private void stardust$staticModel(SectionCompiler self, SectionCompiler.Results results, BlockEntity blockEntity, Operation<Void> original,
 			@Local(argsOnly = true) RenderSectionRegion region, @Local(argsOnly = true) SectionBufferBuilderPack builders,
 			@Local Map<ChunkSectionLayer, BufferBuilder> started, @Local BlockState state) {
-		if (!Chests.mesh(blockEntityRenderer, region, blockEntity.getBlockPos(), state, blockEntity, () -> getOrBeginLayer(started, builders, ChunkSectionLayer.CUTOUT))) {
+		if (!StaticModels.mesh(blockEntityRenderer, region, (StaticModels.SignMesh) (Object) results, blockEntity.getBlockPos(), state, blockEntity,
+				layer -> getOrBeginLayer(started, builders, layer))) {
 			original.call(self, results, blockEntity);
 		}
 	}

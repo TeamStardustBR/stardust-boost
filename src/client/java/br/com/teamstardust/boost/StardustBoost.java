@@ -24,8 +24,8 @@ public final class StardustBoost implements ClientModInitializer {
 	public static boolean faces = true;
 	/** Desliga só o corte de entidades escondidas. */
 	public static boolean entities = true;
-	/** Desliga só os baús na malha do terreno. */
-	public static volatile boolean chests = true;
+	/** Desliga só os baús, camas, shulkers e placas na malha do terreno. */
+	public static volatile boolean models = true;
 	/** Desliga só o corte de seções fora da tela. */
 	public static boolean view = true;
 	/** Desliga só o corte de terreno atrás dos morros. */
@@ -33,22 +33,22 @@ public final class StardustBoost implements ClientModInitializer {
 	/** Desliga só o carregamento de mais chunks ao mesmo tempo no mundo local. */
 	public static volatile boolean chunks = true;
 	public static final int CHUNKS_AT_ONCE = Integer.getInteger("stardust.chunks", 64);
-	/** O que o benchmark desliga na referência: tudo, só o terreno (etapa1), só o corte de faces (terreno) só o de entidades (entidades) ou só o de seções fora da tela (visao), só os baús no terreno (baus) ou só o de terreno atrás dos morros (morros). */
+	/** O que o benchmark desliga na referência: tudo, só o terreno (etapa1), só o corte de faces (terreno) só o de entidades (entidades) ou só o de seções fora da tela (visao), só os modelos no terreno (modelos) ou só o de terreno atrás dos morros (morros). */
 	private static final String BASE = System.getProperty("stardust.base", "");
 
 	/** {@code false} = trecho de referência do benchmark. @return se há seções a remontar antes de medir */
 	static boolean measure(boolean on) {
-		boolean before = enabled && chests;
+		boolean before = enabled && models;
 		switch (BASE) {
 			case "etapa1" -> terrain = on;
 			case "terreno" -> faces = on;
 			case "entidades" -> entities = on;
 			case "visao" -> view = on;
-			case "baus" -> chests = on;
+			case "modelos" -> models = on;
 			case "morros" -> hills = on;
 			default -> enabled = on;
 		}
-		return (enabled && chests) != before && Chests.refresh();
+		return (enabled && models) != before && StaticModels.refresh();
 	}
 
 	@Override
@@ -59,7 +59,7 @@ public final class StardustBoost implements ClientModInitializer {
 				.then(argument("segundos", IntegerArgumentType.integer(1, 60))
 					.executes(c -> bench(c.getSource(), IntegerArgumentType.getInteger(c, "segundos"))))
 		));
-		ClientTickEvents.END_CLIENT_TICK.register(Chests::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(StaticModels::tick);
 		if (System.getProperty("stardust.bench") != null) AutoBench.register();
 	}
 

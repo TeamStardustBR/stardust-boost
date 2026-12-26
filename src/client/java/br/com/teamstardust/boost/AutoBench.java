@@ -1,6 +1,7 @@
 package br.com.teamstardust.boost;
 
 import br.com.teamstardust.boost.pack.Shaders;
+import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -177,6 +178,27 @@ final class AutoBench {
 				mc.player.connection.sendCommand("setblock " + (x + 1) + " 151 18 chest[facing=north,type=right]");
 			}
 			mc.player.connection.sendCommand("fill 7 151 7 9 152 9 air");
+		}
+		String furniture = System.getProperty("stardust.bench.moveis");
+		if (furniture != null) { // 1200 à vista, em fileiras; "strict" deixa meia cama e placa sem apoio no lugar
+			List<String> kinds = furniture.equals("1") ? List.of("cama", "shulker", "placa", "branco") : List.of(furniture.split(","));
+			String[] colors = {"red", "lime", "blue", "yellow", "purple"};
+			mc.player.connection.sendCommand("execute in minecraft:overworld run tp @s 8.5 151 8.5 0 10");
+			mc.player.connection.sendCommand("fill -17 150 -17 33 150 33 smooth_stone");
+			for (int row = 0; row < 25; row++) {
+				String color = colors[row % colors.length], z = " 151 " + (row * 2 - 16), next = " 151 " + (row * 2 - 15);
+				switch (kinds.get(row % kinds.size())) {
+					case "cama" -> {
+						mc.player.connection.sendCommand("fill -16" + z + " 32" + z + " " + color + "_bed[facing=south,part=foot] strict");
+						mc.player.connection.sendCommand("fill -16" + next + " 32" + next + " " + color + "_bed[facing=south,part=head] strict");
+					}
+					case "shulker" -> mc.player.connection.sendCommand("fill -16" + z + " 32" + z + " " + color + "_shulker_box strict");
+					case "placa" -> mc.player.connection.sendCommand("fill -16" + z + " 32" + z
+						+ " oak_sign[rotation=8]{front_text:{messages:[\"Stardust\",\"Loja\",\"64 Diamante\",\"C 10 : V 5\"]}} strict");
+					default -> mc.player.connection.sendCommand("fill -16" + z + " 32" + z + " cherry_hanging_sign[rotation=6] strict");
+				}
+			}
+			mc.player.connection.sendCommand("fill 7 151 7 9 152 9 air strict");
 		}
 		int mobs = Integer.getInteger("stardust.bench.mobs", 0);
 		for (int i = 0; i < mobs; i++) {

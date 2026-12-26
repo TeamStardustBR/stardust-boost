@@ -1,6 +1,6 @@
 package br.com.teamstardust.boost.mixin;
 
-import br.com.teamstardust.boost.Chests;
+import br.com.teamstardust.boost.StaticModels;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.ChestRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +13,6 @@ abstract class ChestRendererMixin {
 	/** Recriado a cada recarga de recursos. */
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void stardust$bake(BlockEntityRendererProvider.Context context, CallbackInfo ci) {
-		Chests.bake(context);
+		StaticModels.bake(context);
 	}
 }
