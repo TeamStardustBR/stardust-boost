@@ -28,3 +28,4 @@ Mod Fabric de otimização para Minecraft 26.1.2, da Team Stardust.
    `config/stardust-boost.properties` e com volta automática ao OpenGL se falhar.
 5. **Cortes de visibilidade e carregamento.** Entidades escondidas, seções fora da tela, mais chunks por vez no mundo local e baús,
    camas, shulkers e placas na malha do terreno, com o texto das placas pronto na GPU (feitos).
+6. **Vértices das entidades (feita).** Cubo escrito de uma vez, com os mesmos bytes do jogo, e envio por memória mapeada no OpenGL.

@@ -8,6 +8,8 @@
 # -Psala=1: fecha o jogador numa sala de pedra, com os mobs e 210 baús do lado de fora.
 # -Pbase=modelos: desliga só os baús, camas, shulkers e placas na malha do terreno.
 # -Pbase=textos: desliga só o texto pronto das placas.
+# -Pbase=vertices: desliga só a escrita própria dos vértices das entidades.
+# -Pbase=envio: desliga só o envio dos vértices por buffers mapeados.
 # -Pbaus=1: depósito no alto com 1200 baús à vista.
 # -Pmoveis=1: 1200 camas, shulkers e placas à vista; ou só alguns: cama,shulker,placa,branco (placa sem texto).
 # -Pbase=morros: desliga só o corte de terreno atrás dos morros. -Phills=always: nunca desliga sozinho.

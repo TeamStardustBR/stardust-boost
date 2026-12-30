@@ -19,6 +19,7 @@ Etapas anteriores em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-
 - Desenha baús, camas, shulkers e placas junto com o terreno. O que abre, fecha ou está sendo quebrado volta ao desenho do jogo.
   Passam a ser vistos além dos 64 blocos do jogo.
 - Guarda o texto das placas pronto na placa de vídeo e só o refaz quando muda. Texto brilhante ou embaralhado continua no jogo.
+- Escreve os vértices das entidades um cubo por vez, com os mesmos valores do jogo, e em OpenGL os envia por memória mapeada, sem a cópia do driver.
 - Carrega até 64 chunks ao mesmo tempo no mundo local, em vez de 4.
 - Oferece um backend Vulkan próprio, com thread de envio e apresentação e compilação de shaders em várias threads.
 
@@ -119,6 +120,17 @@ Cerca de 1200 blocos à vista (`-Pmoveis=`), 12 chunks, 26/12/2026, uma rodada d
 | Placas com 4 linhas, mod completo, Vulkan | 61/34 | 1290/374 | +2004% |
 | Tudo misturado, mod completo, OpenGL | 68/38 | 1173/275 | +1618% |
 | Tudo misturado, mod completo, Vulkan | 75/39 | 1271/380 | +1594% |
+
+### Vértices das entidades
+150 vacas em campo aberto (cerca de 83 na tela), 12 chunks, 30/12/2026, uma rodada de cada:
+
+| Comparação | Sem | Com | Ganho |
+|---|---|---|---|
+| Só a escrita dos vértices (`-Pbase=vertices`), OpenGL | 627/158 | 698/201 | +11% |
+| Só o envio mapeado (`-Pbase=envio`), OpenGL | 639/165 | 690/214 | +8% |
+| Só a escrita dos vértices, Vulkan | 602/163 | 697/241 | +16% |
+| Mod completo, OpenGL | 464/182 | 703/239 | +52% |
+| Mod completo, Vulkan | 499/189 | 705/281 | +41% |
 
 ### Carregamento do terreno
 Tempo do teleporte até os 533 chunks em volta estarem desenhados (`-Pload=4`, 12 chunks de distância, mundo local):

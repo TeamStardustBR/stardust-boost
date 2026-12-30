@@ -14,7 +14,9 @@ import org.lwjgl.opengl.GL42C;
 import org.lwjgl.opengl.GL43C;
 
 /** Devolve todo estado que troca: os caches do jogo continuam valendo. */
-final class GlHills implements Hills.Backend {
+public final class GlHills implements Hills.Backend {
+	/** O último programa que passou pelo GlStateManager; o jogo e o mod só trocam por ele. */
+	public static int currentProgram;
 	private final int cull, box;
 	private int vao;
 
@@ -58,7 +60,7 @@ final class GlHills implements Hills.Backend {
 
 	@Override
 	public void cull(int phase) {
-		int previous = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
+		int previous = currentProgram;
 		GlStateManager._glUseProgram(cull);
 		storage(0, Hills.boxes());
 		storage(1, Hills.visible());
@@ -75,7 +77,7 @@ final class GlHills implements Hills.Backend {
 
 	/** Chamado dentro do passe, com o estado do pipeline de recorte aplicado pelo encoder. */
 	void boxes() {
-		int previous = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
+		int previous = currentProgram;
 		if (vao == 0) vao = GlStateManager._glGenVertexArrays();
 		GlStateManager._glBindVertexArray(vao); // sem atributos
 		GlStateManager._glUseProgram(box);

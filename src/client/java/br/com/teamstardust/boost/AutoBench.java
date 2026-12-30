@@ -127,6 +127,9 @@ final class AutoBench {
 		{"textos-sem", "60", "#texts off"},
 		{"textos-com", "60", "#texts on"},
 		{"textos-troca", "60", "data merge block 6 151 10 {front_text:{messages:[\"Mudou\",\"\",\"\",\"\"]}}", "data merge block 8 151 10 {front_text:{messages:[\"\",\"\",\"\",\"\"]}}", "data merge block 10 152 12 {front_text:{messages:[\"ganhou\",\"texto\",\"\",\"\"]}}"},
+		{"entidades", "100", "difficulty easy", "time set noon", "weather clear", "fill 0 151 7 18 153 14 air strict", "kill @e[type=!player]", "tp @s 9 153 4 0 25", "summon cow 5 151 9 {NoAI:1b,Silent:1b}", "summon sheep 7 151 9 {NoAI:1b,Silent:1b,Color:14b}", "summon pig 9 151 9 {NoAI:1b,Silent:1b}", "summon villager 11 151 9 {NoAI:1b,Silent:1b}", "summon zombie 13 151 9 {NoAI:1b,Silent:1b,equipment:{head:{id:\"iron_helmet\"},chest:{id:\"iron_chestplate\",components:{\"minecraft:enchantments\":{\"minecraft:protection\":1}}},legs:{id:\"iron_leggings\"},feet:{id:\"iron_boots\"}}}", "summon skeleton 5 151 11 {NoAI:1b,Silent:1b,equipment:{mainhand:{id:\"bow\"}}}", "summon armor_stand 7 151 11 {NoAI:1b,Silent:1b,equipment:{head:{id:\"leather_helmet\",components:{\"minecraft:dyed_color\":16711680}},chest:{id:\"leather_chestplate\",components:{\"minecraft:dyed_color\":255}},legs:{id:\"leather_leggings\",components:{\"minecraft:dyed_color\":65280}},feet:{id:\"leather_boots\",components:{\"minecraft:dyed_color\":16776960}}}}", "summon wolf 9 151 11 {NoAI:1b,Silent:1b}", "summon creeper 11 151 11 {NoAI:1b,Silent:1b}", "summon horse 13 151 11 {NoAI:1b,Silent:1b,equipment:{body:{id:\"iron_horse_armor\"}}}", "summon slime 5 151 13 {NoAI:1b,Silent:1b,Size:1}", "summon cow 7 151 13 {NoAI:1b,Silent:1b,Age:-24000}", "summon zombie 9 151 13 {NoAI:1b,Silent:1b,active_effects:[{id:\"invisibility\",duration:-1,show_particles:0b}],equipment:{head:{id:\"iron_helmet\"},chest:{id:\"iron_chestplate\",components:{\"minecraft:enchantments\":{\"minecraft:protection\":1}}},legs:{id:\"iron_leggings\"},feet:{id:\"iron_boots\"}}}", "summon cow 11 151 13 {NoAI:1b,Silent:1b,CustomName:\"Mimosa\",CustomNameVisible:1b}", "summon cow 13 151 13 {NoAI:1b,Silent:1b,Glowing:1b}", "tick freeze"},
+		{"entidades-sem", "60", "#entities off"},
+		{"entidades-com", "60", "#entities on"},
 	};
 	private static void scenes(Minecraft mc) {
 		// "1" = todas; outro número = só as primeiras; nomes separados por vírgula = só essas (o palco vem junto)
@@ -162,6 +165,10 @@ final class AutoBench {
 			case "#texts" -> {
 				StardustBoost.texts = words[1].equals("on");
 				StaticModels.refresh();
+			}
+			case "#entities" -> {
+				StardustBoost.vertices = words[1].equals("on");
+				StardustBoost.uploads = words[1].equals("on");
 			}
 			// rachadura como a de outro jogador, que não precisa segurar o botão
 			case "#crack" -> mc.level.destroyBlockProgress(-1,
