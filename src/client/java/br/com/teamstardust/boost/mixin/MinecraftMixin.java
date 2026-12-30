@@ -1,11 +1,14 @@
 package br.com.teamstardust.boost.mixin;
 
 import br.com.teamstardust.boost.Benchmark;
+import br.com.teamstardust.boost.GraphicsScreen;
 import br.com.teamstardust.boost.ImmediateUploads;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Minecraft.class)
@@ -19,5 +22,10 @@ abstract class MinecraftMixin {
 	private void stardust$frameDone(boolean advanceGameTime, CallbackInfo ci) {
 		Benchmark.onFrame((Minecraft) (Object) this);
 		ImmediateUploads.endFrame();
+	}
+
+	@ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
+	private Screen stardust$graphicsScreen(Screen screen) {
+		return GraphicsScreen.replace(screen, (Minecraft) (Object) this);
 	}
 }

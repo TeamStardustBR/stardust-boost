@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameType;
@@ -48,7 +49,8 @@ final class AutoBench {
 			}
 			return;
 		}
-		if (mc.player == null || mc.screen != null) return;
+		// a tela de vídeo aberta por uma cena não para as cenas
+		if (mc.player == null || mc.screen != null && !(SCENES && mc.screen instanceof GraphicsScreen)) return;
 		ticks++;
 		if (ticks == 40) prepareScene(mc);
 		if (SCENES) {
@@ -135,6 +137,13 @@ final class AutoBench {
 		{"entidades", "100", "difficulty easy", "time set noon", "weather clear", "fill 0 151 7 18 153 14 air strict", "kill @e[type=!player]", "tp @s 9 153 4 0 25", "summon cow 5 151 9 {NoAI:1b,Silent:1b}", "summon sheep 7 151 9 {NoAI:1b,Silent:1b,Color:14b}", "summon pig 9 151 9 {NoAI:1b,Silent:1b}", "summon villager 11 151 9 {NoAI:1b,Silent:1b}", "summon zombie 13 151 9 {NoAI:1b,Silent:1b,equipment:{head:{id:\"iron_helmet\"},chest:{id:\"iron_chestplate\",components:{\"minecraft:enchantments\":{\"minecraft:protection\":1}}},legs:{id:\"iron_leggings\"},feet:{id:\"iron_boots\"}}}", "summon skeleton 5 151 11 {NoAI:1b,Silent:1b,equipment:{mainhand:{id:\"bow\"}}}", "summon armor_stand 7 151 11 {NoAI:1b,Silent:1b,equipment:{head:{id:\"leather_helmet\",components:{\"minecraft:dyed_color\":16711680}},chest:{id:\"leather_chestplate\",components:{\"minecraft:dyed_color\":255}},legs:{id:\"leather_leggings\",components:{\"minecraft:dyed_color\":65280}},feet:{id:\"leather_boots\",components:{\"minecraft:dyed_color\":16776960}}}}", "summon wolf 9 151 11 {NoAI:1b,Silent:1b}", "summon creeper 11 151 11 {NoAI:1b,Silent:1b}", "summon horse 13 151 11 {NoAI:1b,Silent:1b,equipment:{body:{id:\"iron_horse_armor\"}}}", "summon slime 5 151 13 {NoAI:1b,Silent:1b,Size:1}", "summon cow 7 151 13 {NoAI:1b,Silent:1b,Age:-24000}", "summon zombie 9 151 13 {NoAI:1b,Silent:1b,active_effects:[{id:\"invisibility\",duration:-1,show_particles:0b}],equipment:{head:{id:\"iron_helmet\"},chest:{id:\"iron_chestplate\",components:{\"minecraft:enchantments\":{\"minecraft:protection\":1}}},legs:{id:\"iron_leggings\"},feet:{id:\"iron_boots\"}}}", "summon cow 11 151 13 {NoAI:1b,Silent:1b,CustomName:\"Mimosa\",CustomNameVisible:1b}", "summon cow 13 151 13 {NoAI:1b,Silent:1b,Glowing:1b}", "tick freeze"},
 		{"entidades-sem", "60", "#entities off"},
 		{"entidades-com", "60", "#entities on"},
+		// a tela pausa o servidor local: tudo que precisa dele vem antes, e os "#wait" deixam os chunks chegarem
+		{"tela", "60", "tp @s 10.5 90 3.5 0 10", "gamerule send_command_feedback false", "fill -20 150 -20 36 158 36 air",
+			"#wait", "#wait", "#wait", "#wait", "#wait", "#wait", "#wait", "#wait", "#wait", "#wait", "#wait", "#wait", "#wait", "#screen 0"},
+		{"tela-low", "60", "#screen profile 0"},
+		{"tela-aba", "60", "#screen 1"},
+		{"tela-pref", "60", "#screen 2"},
+		{"tela-fim", "60", "#screen profile 1", "#screen close"},
 	};
 	private static void scenes(Minecraft mc) {
 		// "1" = todas; outro número = só as primeiras; nomes separados por vírgula = só essas (o palco vem junto)
@@ -184,6 +193,18 @@ final class AutoBench {
 				new BlockPos(Integer.parseInt(words[1]), Integer.parseInt(words[2]), Integer.parseInt(words[3])), 6);
 			case "#lid" -> mc.level.getBlockEntity(new BlockPos(Integer.parseInt(words[1]), Integer.parseInt(words[2]), Integer.parseInt(words[3])))
 				.triggerEvent(1, Integer.parseInt(words[4]));
+			case "#wait" -> {}
+			case "#screen" -> {
+				if (words[1].equals("close")) {
+					mc.setScreen(null);
+				} else if (words[1].equals("profile")) {
+					if (mc.screen instanceof GraphicsScreen screen) screen.applyProfile(Integer.parseInt(words[2]));
+				} else {
+					// pede a tela do jogo, para testar a troca pela nossa
+					if (!(mc.screen instanceof GraphicsScreen)) mc.setScreen(new VideoSettingsScreen(null, mc, mc.options));
+					((GraphicsScreen) mc.screen).showTab(Integer.parseInt(words[1]));
+				}
+			}
 			default -> command(mc, step);
 		}
 	}

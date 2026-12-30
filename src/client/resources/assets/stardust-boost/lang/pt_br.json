@@ -1,0 +1,23 @@
+{
+	"stardust-boost.graphics.title": "Gráficos",
+	"stardust-boost.graphics.status.profile": "Perfil %s",
+	"stardust-boost.graphics.status.custom": "Personalizado",
+	"stardust-boost.graphics.status.custom_from": "Personalizado, a partir do %s",
+	"stardust-boost.graphics.profile.low": "Low",
+	"stardust-boost.graphics.profile.medium": "Medium",
+	"stardust-boost.graphics.profile.high": "High",
+	"stardust-boost.graphics.profile.low.summary": "Mais FPS",
+	"stardust-boost.graphics.profile.medium.summary": "Equilíbrio",
+	"stardust-boost.graphics.profile.high.summary": "Mais detalhe",
+	"stardust-boost.graphics.tab.quality": "Qualidade",
+	"stardust-boost.graphics.tab.display": "Tela",
+	"stardust-boost.graphics.tab.preferences": "Preferências",
+	"stardust-boost.graphics.group.world": "Mundo",
+	"stardust-boost.graphics.group.sky": "Céu e clima",
+	"stardust-boost.graphics.group.light": "Luz e texturas",
+	"stardust-boost.graphics.group.entities": "Entidades e menus",
+	"stardust-boost.graphics.group.frames": "Quadros",
+	"stardust-boost.graphics.group.window": "Janela",
+	"stardust-boost.graphics.group.screen": "Na tela",
+	"stardust-boost.graphics.undo": "Desfazer mudanças"
+}

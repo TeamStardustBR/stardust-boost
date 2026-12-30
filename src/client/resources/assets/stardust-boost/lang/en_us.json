@@ -1,0 +1,23 @@
+{
+	"stardust-boost.graphics.title": "Graphics",
+	"stardust-boost.graphics.status.profile": "%s profile",
+	"stardust-boost.graphics.status.custom": "Custom",
+	"stardust-boost.graphics.status.custom_from": "Custom, based on %s",
+	"stardust-boost.graphics.profile.low": "Low",
+	"stardust-boost.graphics.profile.medium": "Medium",
+	"stardust-boost.graphics.profile.high": "High",
+	"stardust-boost.graphics.profile.low.summary": "More FPS",
+	"stardust-boost.graphics.profile.medium.summary": "Balanced",
+	"stardust-boost.graphics.profile.high.summary": "More detail",
+	"stardust-boost.graphics.tab.quality": "Quality",
+	"stardust-boost.graphics.tab.display": "Display",
+	"stardust-boost.graphics.tab.preferences": "Preferences",
+	"stardust-boost.graphics.group.world": "World",
+	"stardust-boost.graphics.group.sky": "Sky and weather",
+	"stardust-boost.graphics.group.light": "Light and textures",
+	"stardust-boost.graphics.group.entities": "Entities and menus",
+	"stardust-boost.graphics.group.frames": "Frames",
+	"stardust-boost.graphics.group.window": "Window",
+	"stardust-boost.graphics.group.screen": "On screen",
+	"stardust-boost.graphics.undo": "Undo changes"
+}
