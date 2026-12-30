@@ -29,3 +29,4 @@ Mod Fabric de otimização para Minecraft 26.1.2, da Team Stardust.
 5. **Cortes de visibilidade e carregamento.** Entidades escondidas, seções fora da tela, mais chunks por vez no mundo local e baús,
    camas, shulkers e placas na malha do terreno, com o texto das placas pronto na GPU (feitos).
 6. **Vértices das entidades (feita).** Cubo escrito de uma vez, com os mesmos bytes do jogo, e envio por memória mapeada no OpenGL.
+7. **Faces entre folhas (feita).** Não entram na malha. Muda a imagem de propósito: a copa fica vazada de perto.

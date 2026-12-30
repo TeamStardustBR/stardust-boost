@@ -19,6 +19,7 @@ Etapas anteriores em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-
 - Desenha baús, camas, shulkers e placas junto com o terreno. O que abre, fecha ou está sendo quebrado volta ao desenho do jogo.
   Passam a ser vistos além dos 64 blocos do jogo.
 - Guarda o texto das placas pronto na placa de vídeo e só o refaz quando muda. Texto brilhante ou embaralhado continua no jogo.
+- Não desenha as faces entre folhas vizinhas. De perto, as copas ficam mais vazadas do que no jogo.
 - Escreve os vértices das entidades um cubo por vez, com os mesmos valores do jogo, e em OpenGL os envia por memória mapeada, sem a cópia do driver.
 - Carrega até 64 chunks ao mesmo tempo no mundo local, em vez de 4.
 - Oferece um backend Vulkan próprio, com thread de envio e apresentação e compilação de shaders em várias threads.
@@ -131,6 +132,17 @@ Cerca de 1200 blocos à vista (`-Pmoveis=`), 12 chunks, 26/12/2026, uma rodada d
 | Só a escrita dos vértices, Vulkan | 602/163 | 697/241 | +16% |
 | Mod completo, OpenGL | 464/182 | 703/239 | +52% |
 | Mod completo, Vulkan | 499/189 | 705/281 | +41% |
+
+### Faces entre folhas
+12 chunks, 30/12/2026, uma rodada de cada. Só esta otimização (`-Pbase=folhas`), salvo a última linha:
+
+| Cena | Sem | Com | Ganho |
+|---|---|---|---|
+| Floresta escura (`-Pbioma=dark_forest`), OpenGL | 704/202 | 870/219 | +24% |
+| Floresta escura, Vulkan | 857/325 | 973/350 | +14% |
+| Selva (`-Pbioma=jungle`), OpenGL | 899/217 | 987/222 | +10% |
+| Paisagem, OpenGL | 749/208 | 867/218 | +16% |
+| Floresta escura, mod completo, OpenGL | 522/186 | 872/216 | +67% |
 
 ### Carregamento do terreno
 Tempo do teleporte até os 533 chunks em volta estarem desenhados (`-Pload=4`, 12 chunks de distância, mundo local):

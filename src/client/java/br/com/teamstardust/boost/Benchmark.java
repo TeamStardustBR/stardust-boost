@@ -57,7 +57,8 @@ public final class Benchmark {
 		}
 		long now = System.nanoTime();
 		if (settleStart != 0) {
-			if (now - settleStart < SETTLE_NANOS) {
+			// em servidor movimentado a fila pode nunca esvaziar
+			if (now - settleStart < SETTLE_NANOS || now - settleStart < 5 * SETTLE_NANOS && !mc.levelRenderer.hasRenderedAllSections()) {
 				turn(mc, (now - settleStart) / (float) SETTLE_NANOS);
 				return;
 			}

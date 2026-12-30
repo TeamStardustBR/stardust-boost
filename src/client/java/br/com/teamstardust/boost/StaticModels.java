@@ -39,6 +39,7 @@ import net.minecraft.world.level.block.CeilingHangingSignBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.HangingSignBlock;
 import net.minecraft.world.level.block.PlainSignBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
@@ -318,6 +319,11 @@ public final class StaticModels {
 			for (int z = cz - radius; z <= cz + radius; z++) {
 				var chunk = mc.level.getChunkSource().getChunkNow(x, z);
 				if (chunk == null) continue;
+				for (int i = 0; i < chunk.getSectionsCount(); i++) {
+					if (!chunk.getSection(i).maybeHas(state -> state.getBlock() instanceof LeavesBlock)) continue;
+					mc.levelRenderer.setSectionDirty(x, chunk.getSectionYFromSectionIndex(i), z);
+					any = true;
+				}
 				for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
 					if (!handled(blockEntity)) continue;
 					mc.levelRenderer.setSectionDirty(x, SectionPos.blockToSectionCoord(blockEntity.getBlockPos().getY()), z);

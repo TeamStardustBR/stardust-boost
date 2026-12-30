@@ -32,6 +32,8 @@ public final class StardustBoost implements ClientModInitializer {
 	public static volatile boolean vertices = true;
 	/** Desliga só o envio por buffers mapeados. */
 	public static volatile boolean uploads = true;
+	/** Desliga só o corte das faces entre folhas. */
+	public static volatile boolean leaves = true;
 	/** Desliga só o corte de seções fora da tela. */
 	public static boolean view = true;
 	/** Desliga só o corte de terreno atrás dos morros. */
@@ -39,12 +41,12 @@ public final class StardustBoost implements ClientModInitializer {
 	/** Desliga só o carregamento de mais chunks ao mesmo tempo no mundo local. */
 	public static volatile boolean chunks = true;
 	public static final int CHUNKS_AT_ONCE = Integer.getInteger("stardust.chunks", 64);
-	/** O que o benchmark desliga na referência: tudo, só o terreno (etapa1), só o corte de faces (terreno) só o de entidades (entidades) ou só o de seções fora da tela (visao), só os modelos no terreno (modelos) ou só o de terreno atrás dos morros (morros) ou só o texto pronto das placas (textos) ou só a escrita dos vértices das entidades (vertices) ou só o envio por buffers mapeados (envio). */
+	/** O que o benchmark desliga na referência: tudo, só o terreno (etapa1), só o corte de faces (terreno) só o de entidades (entidades) ou só o de seções fora da tela (visao), só os modelos no terreno (modelos) ou só o de terreno atrás dos morros (morros) ou só o texto pronto das placas (textos) ou só a escrita dos vértices das entidades (vertices) ou só o envio por buffers mapeados (envio) ou só o corte das faces entre folhas (folhas). */
 	private static final String BASE = System.getProperty("stardust.base", "");
 
 	/** {@code false} = trecho de referência do benchmark. @return se há seções a remontar antes de medir */
 	static boolean measure(boolean on) {
-		boolean before = enabled && models, beforeTexts = before && texts;
+		boolean before = enabled && models, beforeTexts = before && texts, beforeLeaves = enabled && leaves;
 		switch (BASE) {
 			case "etapa1" -> terrain = on;
 			case "terreno" -> faces = on;
@@ -55,9 +57,10 @@ public final class StardustBoost implements ClientModInitializer {
 			case "textos" -> texts = on;
 			case "vertices" -> vertices = on;
 			case "envio" -> uploads = on;
+			case "folhas" -> leaves = on;
 			default -> enabled = on;
 		}
-		return ((enabled && models) != before || (enabled && models && texts) != beforeTexts) && StaticModels.refresh();
+		return ((enabled && models) != before || (enabled && models && texts) != beforeTexts || (enabled && leaves) != beforeLeaves) && StaticModels.refresh();
 	}
 
 	@Override
