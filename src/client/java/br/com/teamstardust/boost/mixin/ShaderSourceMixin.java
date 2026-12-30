@@ -3,7 +3,6 @@ package br.com.teamstardust.boost.mixin;
 import br.com.teamstardust.boost.SignTexts;
 import br.com.teamstardust.boost.TerrainRenderer;
 import br.com.teamstardust.boost.TerrainShader;
-import br.com.teamstardust.boost.pack.Shaders;
 import com.mojang.blaze3d.shaders.ShaderType;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,10 +19,6 @@ abstract class ShaderSourceMixin {
 
 	@Inject(method = "getShaderSource", at = @At("HEAD"), cancellable = true)
 	private void stardust$deriveTerrain(Identifier id, ShaderType type, CallbackInfoReturnable<String> cir) {
-		if (id.getNamespace().equals("stardust-boost") && id.getPath().startsWith("pack/")) {
-			cir.setReturnValue(Shaders.source(id, type));
-			return;
-		}
 		Identifier text = SignTexts.gameShader(id);
 		if (text != null) {
 			String source = getShaderSource(text, type);

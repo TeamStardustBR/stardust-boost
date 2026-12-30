@@ -6,10 +6,6 @@ import br.com.teamstardust.boost.SignTexts;
 import br.com.teamstardust.boost.StardustBoost;
 import br.com.teamstardust.boost.StaticModels;
 import br.com.teamstardust.boost.TerrainRenderer;
-import br.com.teamstardust.boost.pack.Shaders;
-import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.renderer.PostChain;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -85,20 +81,8 @@ abstract class LevelRendererMixin {
 		if (terrain != null) cir.setReturnValue(terrain);
 	}
 
-	@Inject(method = "renderLevel", at = @At("HEAD"))
-	private void stardust$beginPack(CallbackInfo ci, @Local(argsOnly = true) DeltaTracker delta, @Local(argsOnly = true) CameraRenderState camera) {
-		Shaders.beginWorld(camera, levelRenderState.skyRenderState, delta.getGameTimeDeltaPartialTick(false));
-	}
-
-	/** Os alvos separados do modo Fabulous não entram nos anexos do pacote. */
-	@Inject(method = "getTransparencyChain", at = @At("HEAD"), cancellable = true)
-	private void stardust$singleTarget(CallbackInfoReturnable<PostChain> cir) {
-		if (Shaders.active()) cir.setReturnValue(null);
-	}
-
 	@Inject(method = "onResourceManagerReload", at = @At("TAIL"))
-	private void stardust$reloadPack(CallbackInfo ci) {
-		Shaders.reload();
+	private void stardust$reloadTexts(CallbackInfo ci) {
 		SignTexts.reload();
 	}
 

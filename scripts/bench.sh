@@ -12,7 +12,6 @@
 # -Pmoveis=1: 1200 camas, shulkers e placas à vista; ou só alguns: cama,shulker,placa,branco (placa sem texto).
 # -Pbase=morros: desliga só o corte de terreno atrás dos morros. -Phills=always: nunca desliga sozinho.
 # -Pbackend=vulkan: mede no Vulkan.
-# -Pshaderpack=<arquivo>: mede com um shader pack. -Pshaderframe=N: fixa o contador de quadros e o relógio do pacote.
 # Abre o jogo, mede sem/com o mod e fecha sozinho.
 set -euo pipefail
 cd "$(dirname "$0")/.."

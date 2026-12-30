@@ -1,6 +1,5 @@
 package br.com.teamstardust.boost;
 
-import br.com.teamstardust.boost.pack.Shaders;
 import br.com.teamstardust.boost.vulkan.VulkanHills;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
@@ -56,8 +55,7 @@ public final class Hills {
 	/** Decide se este quadro testa a visibilidade. */
 	static boolean begin(int count) {
 		active = false;
-		// shortcut: o corte dos morros não sabe o que o programa do pacote desloca ou descarta; fica desligado com ele
-		if (!StardustBoost.hills || Shaders.active() || !supported()) return false;
+		if (!StardustBoost.hills || !supported()) return false;
 		poll();
 		probe = !ALWAYS && !auto.on();
 		if (probe && ++skipped < PROBE_FRAMES) return false;

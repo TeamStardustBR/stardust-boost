@@ -1,10 +1,10 @@
 package br.com.teamstardust.boost;
 
-import br.com.teamstardust.boost.pack.Shaders;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.world.Difficulty;
@@ -97,26 +97,42 @@ final class AutoBench {
 		if (t == 90) mc.stop();
 	}
 
-	/** Capturas para conferir shader packs: cada cena são comandos, espera, captura. */
+	/** Capturas para comparar imagens: cada cena são comandos, espera, captura. */
 	private static final String[][] SCENE_LIST = {
-		{"meio-dia", "200", "gamemode creative", "tp @s ~ ~14 ~ 0 15", "tick freeze"},
-		{"entardecer", "60", "time set 12400", "tp @s ~ ~ ~ -90 5"},
-		{"noite", "60", "time set 18000"},
-		{"agua", "100", "time set noon", "tp @s ~ ~ ~ 0 25", "fill ~-6 ~-16 ~4 ~6 ~-9 ~16 glass", "fill ~-5 ~-15 ~5 ~5 ~-9 ~15 water",
-			"tp @s ~ ~-5 ~ 0 35"},
-		{"submerso", "60", "tp @s ~ ~-8 ~9 0 0"},
-		{"mobs", "80", "tp @s ~ ~14 ~-9 0 30", "fill ~-4 ~-2 ~2 ~4 ~-2 ~9 stone", "summon cow ~-1 ~-1 ~5 {NoAI:1b}", "summon zombie ~2 ~-1 ~6 {NoAI:1b}",
-			"setblock ~ ~-1 ~6 chest", "setblock ~1 ~-1 ~4 torch", "setblock ~-2 ~-1 ~4 oak_leaves"},
-		{"nether", "300", "execute in minecraft:the_nether run tp @s 0 90 0 0 20", "gamemode spectator"},
-		{"end", "300", "execute in minecraft:the_end run tp @s 100 90 0 90 20"},
-		{"volta", "300", "execute in minecraft:overworld run tp @s 8 120 8 0 30", "gamemode creative"},
-		{"recarga", "300", "#reload"},
-		{"janela", "200", "#resize"},
+		// palco de pedra no alto: as cenas seguintes trocam o que está sobre ele
+		{"palco", "300", "execute in minecraft:overworld run tp @s 8 154 4 0 30", "gamemode creative", "time set noon", "weather clear",
+			"kill @e[type=!player]", "fill -20 150 -20 36 150 36 smooth_stone", "fill 4 151 16 4 156 16 oak_log", "fill 2 157 14 6 158 18 oak_leaves[persistent=true]",
+			"fill 8 151 24 16 158 24 stone_bricks", "setblock 11 151 13 chest", "setblock 13 151 14 oak_fence", "setblock 6 151 11 torch",
+			"summon cow 9 151 14 {NoAI:1b}", "summon armor_stand 11 151 16", "setblock 12 151 11 short_grass"},
+		{"tampa", "60", "time set noon", "weather clear", "kill @e[type=!player]", "fill 5 151 10 12 152 10 air", "setblock 6 151 10 chest[facing=north]",
+			"setblock 8 151 10 chest[facing=north,type=left]", "setblock 9 151 10 chest[facing=north,type=right]", "setblock 11 151 10 ender_chest[facing=north]",
+			"setblock 12 151 10 trapped_chest[facing=west]", "tp @s 9 152 6 0 25", "#lid 8 151 10 1", "#crack 6 151 10"},
+		{"tampa-fechada", "60", "#lid 8 151 10 0"},
+		// "strict" deixa meia cama e placa sem apoio no lugar
+		{"moveis", "100", "time set noon", "weather clear", "kill @e[type=!player]", "fill 0 151 7 18 153 14 air strict", "tp @s 9 153 5 0 30",
+			"setblock 5 151 9 red_bed[facing=south,part=foot] strict", "setblock 5 151 10 red_bed[facing=south,part=head] strict",
+			"setblock 6 151 12 blue_bed[facing=east,part=foot] strict", "setblock 7 151 12 blue_bed[facing=east,part=head] strict",
+			"setblock 8 151 9 red_shulker_box[facing=up] strict", "setblock 9 151 9 shulker_box[facing=north] strict",
+			"setblock 10 151 9 blue_shulker_box[facing=down] strict",
+			"setblock 11 151 9 oak_sign[rotation=8]{front_text:{messages:[\"Stardust\",\"moveis\",\"\",\"\"]}} strict",
+			"setblock 12 151 9 birch_sign[rotation=6] strict", "setblock 13 151 11 stone",
+			"setblock 13 151 10 oak_wall_sign[facing=north]{front_text:{messages:[\"parede\",\"com texto\",\"\",\"\"]}} strict",
+			"setblock 9 152 11 cherry_hanging_sign[rotation=6,attached=false] strict",
+			"setblock 11 152 11 cherry_hanging_sign[rotation=6,attached=true] strict", "setblock 7 152 10 oak_wall_hanging_sign[facing=north] strict",
+			"setblock 10 151 12 lime_shulker_box strict", "#lid 10 151 12 1", "#crack 5 151 9"},
+		{"moveis-sem", "60", "#models off"},
+		{"moveis-com", "60", "#models on"},
+		// placas escritas, para comparar com e sem o texto pronto
+		{"textos", "100", "time set noon", "weather clear", "kill @e[type=!player]", "fill 0 151 7 18 153 14 air strict", "tp @s 9 152 6 0 15", "setblock 6 151 10 oak_sign[rotation=8]{front_text:{messages:[\"Stardust\",\"Loja\",\"64 Diamante\",\"C 10 : V 5\"]}} strict", "setblock 7 151 10 birch_sign[rotation=8]{front_text:{messages:[{text:\"verde\",color:\"green\"},{text:\"negrito\",bold:1b},{text:\"italico\",italic:1b,color:\"blue\"},{text:\"risco\",underlined:1b,strikethrough:1b}]}} strict", "setblock 8 151 10 oak_sign[rotation=8]{front_text:{messages:[\"tinta\",\"vermelha\",\"\",\"\"],color:\"red\"}} strict", "setblock 9 151 10 spruce_sign[rotation=8]{front_text:{messages:[\"brilha\",\"lime\",\"\",\"\"],color:\"lime\",has_glowing_text:1b}} strict", "setblock 10 151 10 oak_sign[rotation=8]{front_text:{messages:[{text:\"segredo\",obfuscated:1b},\"normal\",\"\",\"\"]}} strict", "setblock 11 151 10 oak_sign[rotation=8]{front_text:{messages:[\"Ação é órfã\",\"漢字 ok\",\"\",\"\"]}} strict", "setblock 12 151 10 oak_sign[rotation=8]{front_text:{messages:[\"linha longa demais para a placa\",\"\",\"\",\"\"]}} strict", "setblock 6 152 12 oak_sign[rotation=0]{back_text:{messages:[\"no\",\"verso\",\"\",\"\"]}} strict", "setblock 7 152 12 oak_sign[rotation=6]{front_text:{messages:[\"girada\",\"rot 6\",\"\",\"\"]}} strict", "setblock 9 152 13 stone", "setblock 9 152 12 oak_wall_sign[facing=north]{front_text:{messages:[\"parede\",\"na pedra\",\"\",\"\"]}} strict", "setblock 10 152 12 birch_sign[rotation=8] strict", "setblock 11 152 12 cherry_hanging_sign[rotation=8]{front_text:{messages:[\"pendurada\",\"\",\"\",\"\"]}} strict"},
+		{"textos-sem", "60", "#texts off"},
+		{"textos-com", "60", "#texts on"},
+		{"textos-troca", "60", "data merge block 6 151 10 {front_text:{messages:[\"Mudou\",\"\",\"\",\"\"]}}", "data merge block 8 151 10 {front_text:{messages:[\"\",\"\",\"\",\"\"]}}", "data merge block 10 152 12 {front_text:{messages:[\"ganhou\",\"texto\",\"\",\"\"]}}"},
 	};
-
 	private static void scenes(Minecraft mc) {
-		// "1" = todas; outro número = só as primeiras
-		int limit = Integer.getInteger("stardust.bench.cenas", 1);
+		// "1" = todas; outro número = só as primeiras; nomes separados por vírgula = só essas (o palco vem junto)
+		String wanted = System.getProperty("stardust.bench.cenas");
+		int limit = wanted.matches("\\d+") ? Integer.parseInt(wanted) : 1;
+		while (!wanted.matches("\\d+") && scene < SCENE_LIST.length && !java.util.List.of(wanted.split(",")).contains(SCENE_LIST[scene][0])) scene++;
 		if (scene >= (limit <= 1 ? SCENE_LIST.length : Math.min(limit, SCENE_LIST.length))) {
 			if (++sceneTicks == 20) mc.stop();
 			return;
@@ -126,16 +142,34 @@ final class AutoBench {
 		mc.player.getAbilities().flying = true;
 		// um comando a cada 10 ticks: os relativos precisam do teleporte anterior já aplicado
 		int i = sceneTicks / 10 + 2;
-		if (sceneTicks % 10 == 0 && i < current.length) {
-			if (current[i].equals("#reload")) mc.reloadResourcePacks();
-			else if (current[i].equals("#resize")) mc.getWindow().toggleFullScreen(); // o compositor ignora um tamanho pedido
-			else command(mc, current[i]);
-		}
-		if (++sceneTicks < wait + current.length * 10 || mc.getOverlay() != null) return;
-		shot(mc, current[0] + "-" + com.mojang.blaze3d.systems.RenderSystem.getDevice().getBackendName() + (Shaders.configuredPack() ? "" : "-sem") + ".png");
+		if (sceneTicks % 10 == 0 && i < current.length) run(mc, current[i]);
+		int ready = wait + current.length * 10;
+		if (++sceneTicks < ready || mc.getOverlay() != null) return;
+		String name = current[0] + "-" + com.mojang.blaze3d.systems.RenderSystem.getDevice().getBackendName();
+		shot(mc, name + ".png");
 		StardustBoost.LOGGER.info("BENCH cena {}", current[0]);
 		scene++;
 		sceneTicks = 0;
+	}
+
+	private static void run(Minecraft mc, String step) {
+		String[] words = step.split(" ");
+		switch (words[0]) {
+			case "#models" -> {
+				StardustBoost.models = words[1].equals("on");
+				StaticModels.refresh();
+			}
+			case "#texts" -> {
+				StardustBoost.texts = words[1].equals("on");
+				StaticModels.refresh();
+			}
+			// rachadura como a de outro jogador, que não precisa segurar o botão
+			case "#crack" -> mc.level.destroyBlockProgress(-1,
+				new BlockPos(Integer.parseInt(words[1]), Integer.parseInt(words[2]), Integer.parseInt(words[3])), 6);
+			case "#lid" -> mc.level.getBlockEntity(new BlockPos(Integer.parseInt(words[1]), Integer.parseInt(words[2]), Integer.parseInt(words[3])))
+				.triggerEvent(1, Integer.parseInt(words[4]));
+			default -> command(mc, step);
+		}
 	}
 
 	private static void command(Minecraft mc, String command) {

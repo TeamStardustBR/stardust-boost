@@ -1,6 +1,5 @@
 package br.com.teamstardust.boost;
 
-import br.com.teamstardust.boost.pack.Shaders;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Transformation;
@@ -59,7 +58,6 @@ import org.jspecify.annotations.Nullable;
 /**
  * Baús, camas, shulkers e placas parados entram na malha do terreno; os que se mexem ou estão sendo quebrados seguem pelo desenho do jogo.
  * A troca acontece junto com a malha da seção, então nunca aparecem dobrados nem somem. O texto parado das placas vai para SignTexts.
- * shortcut: com shader pack todos seguem pelo jogo, incluir quando o vértice estendido levar o id de entidade de bloco.
  */
 public final class StaticModels {
 	/** Placas cujo modelo já está na malha: levadas dos resultados da compilação para a malha. */
@@ -99,7 +97,7 @@ public final class StaticModels {
 	private StaticModels() {}
 
 	private static boolean on() {
-		return StardustBoost.enabled && StardustBoost.models && !Shaders.configuredPack();
+		return StardustBoost.enabled && StardustBoost.models;
 	}
 
 	public static void bake(BlockEntityRendererProvider.Context context) {

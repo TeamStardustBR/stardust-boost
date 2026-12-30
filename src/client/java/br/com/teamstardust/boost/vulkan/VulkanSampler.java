@@ -20,12 +20,6 @@ final class VulkanSampler extends GpuSampler {
 
 	VulkanSampler(VulkanDevice device, AddressMode addressModeU, AddressMode addressModeV, FilterMode minFilter, FilterMode magFilter,
 			int maxAnisotropy, OptionalDouble maxLod) {
-		this(device, addressModeU, addressModeV, minFilter, magFilter, maxAnisotropy, maxLod, false);
-	}
-
-	/** @param compare para sampler2DShadow */
-	VulkanSampler(VulkanDevice device, AddressMode addressModeU, AddressMode addressModeV, FilterMode minFilter, FilterMode magFilter,
-			int maxAnisotropy, OptionalDouble maxLod, boolean compare) {
 		this.device = device;
 		this.addressModeU = addressModeU;
 		this.addressModeV = addressModeV;
@@ -39,8 +33,7 @@ final class VulkanSampler extends GpuSampler {
 				.mipmapMode(VK_SAMPLER_MIPMAP_MODE_LINEAR) // o jogo usa *_MIPMAP_LINEAR nos dois filtros
 				.addressModeU(address(addressModeU)).addressModeV(address(addressModeV)).addressModeW(VK_SAMPLER_ADDRESS_MODE_REPEAT)
 				.anisotropyEnable(maxAnisotropy > 1).maxAnisotropy(maxAnisotropy)
-				.maxLod((float) maxLod.orElse(VK_LOD_CLAMP_NONE))
-				.compareEnable(compare).compareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
+				.maxLod((float) maxLod.orElse(VK_LOD_CLAMP_NONE));
 			var out = stack.mallocLong(1);
 			Vk.check(vkCreateSampler(device.handle, info, null, out), "vkCreateSampler");
 			handle = out.get(0);

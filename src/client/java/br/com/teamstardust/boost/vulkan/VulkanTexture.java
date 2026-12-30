@@ -14,13 +14,9 @@ final class VulkanTexture extends GpuTexture {
 	private final long[] attachments;
 	private int views;
 	private boolean closed;
-	/** Difere do formato do jogo nos alvos de shader pack. */
-	final int vkFormat;
 
-	VulkanTexture(VulkanDevice device, int usage, String label, TextureFormat format, int vkFormat, int width, int height, int layers, int mipLevels,
-			long image, long allocation) {
+	VulkanTexture(VulkanDevice device, int usage, String label, TextureFormat format, int width, int height, int layers, int mipLevels, long image, long allocation) {
 		super(usage, label, format, width, height, layers, mipLevels);
-		this.vkFormat = vkFormat;
 		this.device = device;
 		this.image = image;
 		this.allocation = allocation;
@@ -33,7 +29,7 @@ final class VulkanTexture extends GpuTexture {
 
 	long createView(int type, int baseMip, int mipLevels, int layers) {
 		try (MemoryStack stack = MemoryStack.stackPush()) {
-			var info = VkImageViewCreateInfo.calloc(stack).sType$Default().image(image).viewType(type).format(vkFormat);
+			var info = VkImageViewCreateInfo.calloc(stack).sType$Default().image(image).viewType(type).format(Vk.format(getFormat()));
 			info.subresourceRange().aspectMask(aspect()).baseMipLevel(baseMip).levelCount(mipLevels).layerCount(layers);
 			var out = stack.mallocLong(1);
 			Vk.check(vkCreateImageView(device.handle, info, null, out), "vkCreateImageView");

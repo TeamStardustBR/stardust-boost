@@ -41,14 +41,7 @@ public final class ShaderCompiler {
 		}
 	}
 
-	/** Compute de shader pack: já vem traduzido; o pré-processador só limpa o texto antes do ajuste para Vulkan. */
-	public static Spirv compute(String name, String source) throws Failure {
-		var program = ShaderRewriter.rewriteCompute(preprocess(name + ".csh", source, shaderc_compute_shader));
-		return new Spirv(spirv(name + ".csh", program.vertex(), shaderc_compute_shader), null, program);
-	}
-
-	/** Também usado pelos shader packs para resolver os #if antes de traduzir. */
-	public static String preprocess(String name, String source, int kind) throws Failure {
+	private static String preprocess(String name, String source, int kind) throws Failure {
 		long result = run(name, source, kind, true);
 		try {
 			return MemoryUtil.memUTF8(shaderc_result_get_bytes(result));

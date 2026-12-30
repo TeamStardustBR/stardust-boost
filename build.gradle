@@ -13,7 +13,6 @@ loom {
 	}
 	runs.client {
 		// usado por scripts/bench.sh
-		['shaderpack', 'shaderframe'].each { if (providers.gradleProperty(it).present) vmArgs "-Dstardust.${it}=${providers.gradleProperty(it).get()}" }
 		def bench = providers.gradleProperty('bench')
 		if (bench.present) {
 			vmArgs "-Dstardust.bench=${bench.get()}", "-Dstardust.bench.mobs=${providers.gradleProperty('mobs').getOrElse('0')}", '-Xmx3G'
@@ -52,16 +51,7 @@ sourceSets.test {
 	runtimeClasspath += sourceSets.client.output
 }
 
-test {
-	useJUnitPlatform()
-	// -Pshaderpacks=<pasta> liga o teste com pacotes de verdade (precisa de placa e tela)
-	def packs = providers.gradleProperty('shaderpacks')
-	if (packs.present) {
-		systemProperty 'stardust.shaderpacks', packs.get()
-		testLogging.showStandardStreams = true
-		outputs.upToDateWhen { false }
-	}
-}
+test { useJUnitPlatform() }
 
 processResources {
 	inputs.property 'version', project.version

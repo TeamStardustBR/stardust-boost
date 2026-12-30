@@ -3,7 +3,7 @@
 Mod Fabric de otimização de FPS para Minecraft 26.1.2 (somente cliente). Não usa Sodium nem VulkanMod.
 
 **Estado:** OpenGL e Vulkan próprios funcionam, também com o jar final numa instalação sem Gradle. Não funciona junto com o Iris:
-o Fabric avisa e não abre o jogo com os dois. O suporte próprio a shader packs está em [desenho](docs/superpowers/specs/2026-12-25-shader-packs-design.md).
+o Fabric avisa e não abre o jogo com os dois.
 Etapas anteriores em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-stardust-boost-design.md).
 
 ## O que já faz
@@ -17,7 +17,7 @@ Etapas anteriores em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-
   esconde pouco. Exige OpenGL com compute e SSBO, ou Vulkan com `fragmentStoresAndAtomics`.
 - Não prepara nem desenha entidades, baús e placas totalmente atrás de blocos opacos (linhas traçadas em outra thread).
 - Desenha baús, camas, shulkers e placas junto com o terreno. O que abre, fecha ou está sendo quebrado volta ao desenho do jogo.
-  Com shader pack, todos seguem pelo jogo. Passam a ser vistos além dos 64 blocos do jogo.
+  Passam a ser vistos além dos 64 blocos do jogo.
 - Guarda o texto das placas pronto na placa de vídeo e só o refaz quando muda. Texto brilhante ou embaralhado continua no jogo.
 - Carrega até 64 chunks ao mesmo tempo no mundo local, em vez de 4.
 - Oferece um backend Vulkan próprio, com thread de envio e apresentação e compilação de shaders em várias threads.
