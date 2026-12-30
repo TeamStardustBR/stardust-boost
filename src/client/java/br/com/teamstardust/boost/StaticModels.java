@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.blockentity.ChestRenderer;
 import net.minecraft.client.renderer.blockentity.HangingSignRenderer;
 import net.minecraft.client.renderer.blockentity.ShulkerBoxRenderer;
 import net.minecraft.client.renderer.blockentity.StandingSignRenderer;
+import net.minecraft.client.renderer.blockentity.state.SignRenderState;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.RenderSectionRegion;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -32,7 +33,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.data.AtlasIds;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.block.BedBlock;
@@ -50,7 +50,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.WoodType;
@@ -59,15 +58,22 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Baús, camas, shulkers e placas parados entram na malha do terreno; os que se mexem ou estão sendo quebrados seguem pelo desenho do jogo.
- * A troca acontece junto com a malha da seção, então nunca aparecem dobrados nem somem. Das placas só o modelo entra: o texto continua no jogo.
+ * A troca acontece junto com a malha da seção, então nunca aparecem dobrados nem somem. O texto parado das placas vai para SignTexts.
  * shortcut: com shader pack todos seguem pelo jogo, incluir quando o vértice estendido levar o id de entidade de bloco.
  */
 public final class StaticModels {
-	/** Placas com texto cujo modelo já está na malha: levado dos resultados da compilação para a malha. */
+	/** Placas cujo modelo já está na malha: levadas dos resultados da compilação para a malha. */
 	public interface SignMesh {
 		@Nullable Set<BlockEntity> stardust$signs();
 
 		void stardust$signs(Set<BlockEntity> signs);
+	}
+
+	/** Nos resultados da compilação vão também as placas cujo texto o mod desenha, com ou sem texto agora. */
+	public interface SignResults extends SignMesh {
+		@Nullable List<SignBlockEntity> stardust$texts();
+
+		void stardust$texts(List<SignBlockEntity> texts);
 	}
 
 	/** Estado de desenho de uma placa cujo modelo o terreno já desenha. */
@@ -121,17 +127,22 @@ public final class StaticModels {
 		}
 		WoodType wood = SignBlock.getWoodType(state.getBlock());
 		if (renderer == StandingSignRenderer.class) {
-			var transformations = state.getBlock() instanceof WallSignBlock
-				? StandingSignRenderer.TRANSFORMATIONS.wallTransformation(state.getValue(WallSignBlock.FACING))
-				: StandingSignRenderer.TRANSFORMATIONS.freeTransformations(state.getValue(StandingSignBlock.ROTATION));
-			return model(StandingSignRenderer.createSignModel(set, wood, PlainSignBlock.getAttachmentPoint(state)).root(), transformations.body(),
+			return model(StandingSignRenderer.createSignModel(set, wood, PlainSignBlock.getAttachmentPoint(state)).root(), transformations(state, false).body(),
 				Sheets.getSignSprite(wood), ChunkSectionLayer.CUTOUT);
 		}
-		var transformations = state.getBlock() instanceof WallHangingSignBlock
-			? HangingSignRenderer.TRANSFORMATIONS.wallTransformation(state.getValue(WallHangingSignBlock.FACING))
-			: HangingSignRenderer.TRANSFORMATIONS.freeTransformations(state.getValue(CeilingHangingSignBlock.ROTATION));
-		return model(HangingSignRenderer.createSignModel(set, wood, HangingSignBlock.getAttachmentPoint(state)).root(), transformations.body(),
+		return model(HangingSignRenderer.createSignModel(set, wood, HangingSignBlock.getAttachmentPoint(state)).root(), transformations(state, true).body(),
 			Sheets.getHangingSignSprite(wood), ChunkSectionLayer.CUTOUT);
+	}
+
+	static SignRenderState.SignTransformations transformations(BlockState state, boolean hanging) {
+		if (hanging) {
+			return state.getBlock() instanceof WallHangingSignBlock
+				? HangingSignRenderer.TRANSFORMATIONS.wallTransformation(state.getValue(WallHangingSignBlock.FACING))
+				: HangingSignRenderer.TRANSFORMATIONS.freeTransformations(state.getValue(CeilingHangingSignBlock.ROTATION));
+		}
+		return state.getBlock() instanceof WallSignBlock
+			? StandingSignRenderer.TRANSFORMATIONS.wallTransformation(state.getValue(WallSignBlock.FACING))
+			: StandingSignRenderer.TRANSFORMATIONS.freeTransformations(state.getValue(StandingSignBlock.ROTATION));
 	}
 
 	private static Model model(ModelPart root, Transformation transformation, SpriteId sprite, ChunkSectionLayer layer) {
@@ -184,8 +195,8 @@ public final class StaticModels {
 		return state.hasProperty(ChestBlock.TYPE) ? state.getValue(ChestBlock.TYPE) : ChestType.SINGLE;
 	}
 
-	/** Na thread de compilação. @return false se o jogo deve desenhar este bloco (na placa com texto, só o texto) */
-	public static boolean mesh(BlockEntityRenderDispatcher dispatcher, RenderSectionRegion region, SignMesh results, BlockPos pos, BlockState state,
+	/** Na thread de compilação. @return false se o jogo deve desenhar este bloco (na placa que ele ainda escreve, só o texto) */
+	public static boolean mesh(BlockEntityRenderDispatcher dispatcher, RenderSectionRegion region, SignResults results, BlockPos pos, BlockState state,
 			BlockEntity blockEntity, Function<ChunkSectionLayer, BufferBuilder> layers) {
 		Baked current = baked;
 		if (!on() || current == null || MOVING.containsKey(blockEntity) || !blockEntity.getType().isValid(state)) return false;
@@ -227,29 +238,26 @@ public final class StaticModels {
 					face.nx, face.ny, face.nz);
 			}
 		}
-		if (blockEntity instanceof SignBlockEntity sign && hasText(sign)) {
-			Set<BlockEntity> signs = results.stardust$signs();
-			if (signs == null) results.stardust$signs(signs = new HashSet<>());
-			signs.add(sign);
-			return false;
+		if (blockEntity instanceof SignBlockEntity sign) {
+			if (SignTexts.gameDraws(sign)) {
+				Set<BlockEntity> signs = results.stardust$signs();
+				if (signs == null) results.stardust$signs(signs = new HashSet<>());
+				signs.add(sign);
+				return false;
+			}
+			if (SignTexts.enabled()) {
+				List<SignBlockEntity> texts = results.stardust$texts();
+				if (texts == null) results.stardust$texts(texts = new ArrayList<>());
+				texts.add(sign);
+			}
 		}
 		return true;
 	}
 
-	public static boolean hasText(SignBlockEntity sign) {
-		for (SignText text : new SignText[] {sign.getFrontText(), sign.getBackText()}) {
-			for (boolean filtered : new boolean[] {false, true}) {
-				for (Component line : text.getMessages(filtered)) {
-					if (!line.getString().isEmpty()) return true;
-				}
-			}
-		}
-		return false;
-	}
-
-	/** Só a presença de texto muda a malha; servidores animam placas, e isso não pode remontar a seção. */
-	public static void signLoaded(SignBlockEntity sign, boolean hadText) {
-		if (hasText(sign) != hadText) dirty(sign.getBlockPos());
+	/** Só quem passa a desenhar o texto muda a malha; servidores animam placas, e isso não pode remontar a seção. */
+	public static void signLoaded(SignBlockEntity sign, boolean gameDrew) {
+		if (SignTexts.gameDraws(sign) != gameDrew) dirty(sign.getBlockPos());
+		else SignTexts.changed();
 	}
 
 	/** A luz direcional que o jogo dá às entidades (Lighting.updateLevel e light.glsl), que o terreno não calcula. */

@@ -16,8 +16,9 @@ Etapas anteriores em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-
 - Não desenha seções escondidas atrás de outro terreno: a GPU testa a caixa de cada uma no mesmo quadro. Desliga sozinho quando
   esconde pouco. Exige OpenGL com compute e SSBO, ou Vulkan com `fragmentStoresAndAtomics`.
 - Não prepara nem desenha entidades, baús e placas totalmente atrás de blocos opacos (linhas traçadas em outra thread).
-- Desenha baús, camas, shulkers e placas junto com o terreno. O que abre, fecha ou está sendo quebrado volta ao desenho do jogo,
-  e o texto das placas continua nele. Com shader pack, todos seguem pelo jogo. Passam a ser vistos além dos 64 blocos do jogo.
+- Desenha baús, camas, shulkers e placas junto com o terreno. O que abre, fecha ou está sendo quebrado volta ao desenho do jogo.
+  Com shader pack, todos seguem pelo jogo. Passam a ser vistos além dos 64 blocos do jogo.
+- Guarda o texto das placas pronto na placa de vídeo e só o refaz quando muda. Texto brilhante ou embaralhado continua no jogo.
 - Carrega até 64 chunks ao mesmo tempo no mundo local, em vez de 4.
 - Oferece um backend Vulkan próprio, com thread de envio e apresentação e compilação de shaders em várias threads.
 
@@ -112,11 +113,12 @@ Cerca de 1200 blocos à vista (`-Pmoveis=`), 12 chunks, 26/12/2026, uma rodada d
 | Camas, OpenGL | 67/37 | 1261/292 | +1781% |
 | Shulkers, OpenGL | 171/85 | 1119/258 | +553% |
 | Placas penduradas sem texto, OpenGL | 67/32 | 1204/272 | +1686% |
-| Placas com 4 linhas de texto, OpenGL | 43/23 | 55/27 | +29% |
-| Tudo misturado, mod completo, OpenGL | 61/33 | 192/84 | +215% |
-| Tudo misturado, mod completo, Vulkan | 71/37 | 214/81 | +202% |
-
-Nas placas escritas, o que pesa é o texto, que ainda é montado pelo jogo a cada quadro.
+| Placas com 4 linhas, só o modelo no terreno, OpenGL | 43/23 | 55/27 | +29% |
+| Placas com 4 linhas, só o texto pronto (`-Pbase=textos`), OpenGL | 55/32 | 1192/298 | +2079% |
+| Placas com 4 linhas, mod completo, OpenGL | 45/24 | 1192/287 | +2567% |
+| Placas com 4 linhas, mod completo, Vulkan | 61/34 | 1290/374 | +2004% |
+| Tudo misturado, mod completo, OpenGL | 68/38 | 1173/275 | +1618% |
+| Tudo misturado, mod completo, Vulkan | 75/39 | 1271/380 | +1594% |
 
 ### Carregamento do terreno
 Tempo do teleporte até os 533 chunks em volta estarem desenhados (`-Pload=4`, 12 chunks de distância, mundo local):

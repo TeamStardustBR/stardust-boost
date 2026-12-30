@@ -2,6 +2,6 @@
   "required": true,
   "package": "br.com.teamstardust.boost.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["AbstractSignRendererMixin", "BackendMixin", "BlockEntityRenderDispatcherMixin", "BufferBuilderAccessor", "ChestRendererMixin", "ChunkSectionsToRenderMixin", "CommandEncoderAccessor", "CommandEncoderMixin", "CompiledSectionMeshMixin", "EntityRendererMixin", "GameRendererMixin", "GlCommandEncoderMixin", "GuiRendererMixin", "LevelRendererMixin", "LidMixin", "MeshDataAccessor", "MinecraftMixin", "SectionCompilerMixin", "SectionRenderDispatcherMixin", "SectionResultsMixin", "ShaderSourceMixin", "SignBlockEntityMixin", "SignRenderStateMixin", "ThrottlingChunkTaskDispatcherMixin", "UberGpuBufferMixin", "WindowMixin"],
+  "client": ["AbstractSignRendererMixin", "BackendMixin", "BlockEntityRenderDispatcherMixin", "BufferBuilderAccessor", "ChestRendererMixin", "ChunkSectionsToRenderMixin", "CommandEncoderAccessor", "CommandEncoderMixin", "CompiledSectionMeshMixin", "EntityRendererMixin", "FontManagerMixin", "GameRendererMixin", "GlCommandEncoderMixin", "GuiRendererMixin", "LevelRendererMixin", "LidMixin", "MeshDataAccessor", "MinecraftMixin", "SectionCompilerMixin", "SectionRenderDispatcherMixin", "SectionResultsMixin", "ShaderSourceMixin", "SignBlockEntityMixin", "SignRenderStateMixin", "ThrottlingChunkTaskDispatcherMixin", "UberGpuBufferMixin", "WindowMixin"],
   "injectors": { "defaultRequire": 1 }
 }

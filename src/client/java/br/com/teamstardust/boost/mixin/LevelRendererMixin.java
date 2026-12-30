@@ -1,6 +1,8 @@
 package br.com.teamstardust.boost.mixin;
 
+import br.com.teamstardust.boost.CachedMesh;
 import br.com.teamstardust.boost.EntityCulling;
+import br.com.teamstardust.boost.SignTexts;
 import br.com.teamstardust.boost.StardustBoost;
 import br.com.teamstardust.boost.StaticModels;
 import br.com.teamstardust.boost.TerrainRenderer;
@@ -46,8 +48,22 @@ abstract class LevelRendererMixin {
 	/** A mesma malha que deu a lista de entidades de bloco: ela é trocada por outra thread. */
 	@ModifyExpressionValue(method = "extractVisibleBlockEntities", at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;getSectionMesh()Lnet/minecraft/client/renderer/chunk/SectionMesh;"))
-	private SectionMesh stardust$keepMesh(SectionMesh mesh) {
+	private SectionMesh stardust$keepMesh(SectionMesh mesh, @Local SectionRenderDispatcher.RenderSection section,
+			@Local(argsOnly = true) Camera camera) {
+		if (mesh instanceof CachedMesh cached) SignTexts.add(cached.stardust$signTexts(), section, camera.position());
 		return stardust$mesh = mesh;
+	}
+
+	@Inject(method = "extractVisibleBlockEntities", at = @At("HEAD"))
+	private void stardust$beginTexts(CallbackInfo ci) {
+		SignTexts.begin();
+	}
+
+	/** Antes das translúcidas, onde o jogo desenha o texto das placas. */
+	@Inject(method = "lambda$addMainPass$0", at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher;renderTranslucentFeatures()V"))
+	private void stardust$signTexts(CallbackInfo ci) {
+		SignTexts.render(levelRenderState.cameraRenderState.pos);
 	}
 
 	/** Só o laço das seções (ordinal 0): placas não são desenhadas fora da tela. */
@@ -83,6 +99,7 @@ abstract class LevelRendererMixin {
 	@Inject(method = "onResourceManagerReload", at = @At("TAIL"))
 	private void stardust$reloadPack(CallbackInfo ci) {
 		Shaders.reload();
+		SignTexts.reload();
 	}
 
 	@Inject(method = "extractVisibleEntities", at = @At("HEAD"))

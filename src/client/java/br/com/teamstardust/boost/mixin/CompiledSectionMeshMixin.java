@@ -2,6 +2,7 @@ package br.com.teamstardust.boost.mixin;
 
 import br.com.teamstardust.boost.CachedMesh;
 import br.com.teamstardust.boost.FaceGroups;
+import br.com.teamstardust.boost.SignTexts;
 import br.com.teamstardust.boost.StaticModels;
 import br.com.teamstardust.boost.TerrainRenderer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -24,11 +25,14 @@ abstract class CompiledSectionMeshMixin implements CachedMesh, StaticModels.Sign
 
 	@Unique private float[] stardust$bounds;
 	@Unique private Set<BlockEntity> stardust$signs;
+	@Unique private SignTexts.Texts stardust$texts;
 
 	/** Roda na thread que montou a malha, antes do envio à GPU. */
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void stardust$sortFaces(TranslucencyPointOfView pointOfView, SectionCompiler.Results results, CallbackInfo ci) {
 		stardust$signs = ((StaticModels.SignMesh) (Object) results).stardust$signs();
+		var texts = ((StaticModels.SignResults) (Object) results).stardust$texts();
+		if (texts != null) stardust$texts = new SignTexts.Texts(texts);
 		results.renderedLayers.forEach((layer, mesh) -> {
 			var state = mesh.drawState();
 			stardust$bounds = FaceGroups.bounds(stardust$bounds, mesh.vertexBuffer(), state.format().getVertexSize(), state.vertexCount());
@@ -46,6 +50,11 @@ abstract class CompiledSectionMeshMixin implements CachedMesh, StaticModels.Sign
 	@Override
 	public void stardust$signs(Set<BlockEntity> signs) {
 		stardust$signs = signs;
+	}
+
+	@Override
+	public SignTexts.Texts stardust$signTexts() {
+		return stardust$texts;
 	}
 
 	@Override
@@ -71,5 +80,6 @@ abstract class CompiledSectionMeshMixin implements CachedMesh, StaticModels.Sign
 	@Inject(method = "close", at = @At("HEAD"))
 	private void stardust$forget(CallbackInfo ci) {
 		stardust$geometry = null;
+		if (stardust$texts != null) stardust$texts.close();
 	}
 }

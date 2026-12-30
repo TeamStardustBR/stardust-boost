@@ -45,7 +45,7 @@ abstract class SectionCompilerMixin {
 	private void stardust$staticModel(SectionCompiler self, SectionCompiler.Results results, BlockEntity blockEntity, Operation<Void> original,
 			@Local(argsOnly = true) RenderSectionRegion region, @Local(argsOnly = true) SectionBufferBuilderPack builders,
 			@Local Map<ChunkSectionLayer, BufferBuilder> started, @Local BlockState state) {
-		if (!StaticModels.mesh(blockEntityRenderer, region, (StaticModels.SignMesh) (Object) results, blockEntity.getBlockPos(), state, blockEntity,
+		if (!StaticModels.mesh(blockEntityRenderer, region, (StaticModels.SignResults) (Object) results, blockEntity.getBlockPos(), state, blockEntity,
 				layer -> getOrBeginLayer(started, builders, layer))) {
 			original.call(self, results, blockEntity);
 		}

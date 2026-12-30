@@ -28,4 +28,4 @@ Mod Fabric de otimização para Minecraft 26.1.2, da Team Stardust.
 4. **Backend Vulkan próprio (feita).** Implementa as interfaces acima com LWJGL Vulkan, VMA e shaderc, escolhido em
    `config/stardust-boost.properties` e com volta automática ao OpenGL se falhar.
 5. **Cortes de visibilidade e carregamento.** Entidades escondidas, seções fora da tela, mais chunks por vez no mundo local e baús,
-   camas, shulkers e placas na malha do terreno (feitos). Falta o texto das placas.
+   camas, shulkers e placas na malha do terreno, com o texto das placas pronto na GPU (feitos).

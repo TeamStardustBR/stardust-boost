@@ -1,5 +1,6 @@
 package br.com.teamstardust.boost.mixin;
 
+import br.com.teamstardust.boost.SignTexts;
 import br.com.teamstardust.boost.TerrainRenderer;
 import br.com.teamstardust.boost.TerrainShader;
 import br.com.teamstardust.boost.pack.Shaders;
@@ -21,6 +22,12 @@ abstract class ShaderSourceMixin {
 	private void stardust$deriveTerrain(Identifier id, ShaderType type, CallbackInfoReturnable<String> cir) {
 		if (id.getNamespace().equals("stardust-boost") && id.getPath().startsWith("pack/")) {
 			cir.setReturnValue(Shaders.source(id, type));
+			return;
+		}
+		Identifier text = SignTexts.gameShader(id);
+		if (text != null) {
+			String source = getShaderSource(text, type);
+			cir.setReturnValue(source == null || type != ShaderType.VERTEX ? source : SignTexts.derive(source));
 			return;
 		}
 		if (!TerrainRenderer.SHADER.equals(id)) return;

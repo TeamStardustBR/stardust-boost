@@ -11,4 +11,7 @@ public interface CachedMesh {
 
 	/** Menor caixa, relativa à seção, com todos os vértices de todas as camadas; nula se não há nenhuma. */
 	float[] stardust$bounds();
+
+	/** O texto das placas desta malha; nulo se não há placa que o mod escreva. */
+	SignTexts.Texts stardust$signTexts();
 }
