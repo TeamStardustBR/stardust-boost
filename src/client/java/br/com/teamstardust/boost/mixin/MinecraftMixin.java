@@ -1,6 +1,7 @@
 package br.com.teamstardust.boost.mixin;
 
 import br.com.teamstardust.boost.Benchmark;
+import br.com.teamstardust.boost.FrameQueue;
 import br.com.teamstardust.boost.GraphicsScreen;
 import br.com.teamstardust.boost.ImmediateUploads;
 import net.minecraft.client.Minecraft;
@@ -20,6 +21,7 @@ abstract class MinecraftMixin {
 
 	@Inject(method = "renderFrame", at = @At("TAIL"))
 	private void stardust$frameDone(boolean advanceGameTime, CallbackInfo ci) {
+		FrameQueue.endFrame();
 		Benchmark.onFrame((Minecraft) (Object) this);
 		ImmediateUploads.endFrame();
 	}

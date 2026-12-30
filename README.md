@@ -21,6 +21,7 @@ Etapas anteriores em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-
 - Guarda o texto das placas pronto na placa de vídeo e só o refaz quando muda. Texto brilhante ou embaralhado continua no jogo.
 - Não desenha as faces entre folhas vizinhas. De perto, as copas ficam mais vazadas do que no jogo.
 - Escreve os vértices das entidades um cubo por vez, com os mesmos valores do jogo, e em OpenGL os envia por memória mapeada, sem a cópia do driver.
+- Em OpenGL, deixa no máximo dois quadros na fila da placa, para o jogo não parar vários milissegundos de uma vez quando outro programa a ocupa.
 - Carrega até 64 chunks ao mesmo tempo no mundo local, em vez de 4.
 - Troca a tela de configurações de vídeo do jogo por outra, de tela inteira e fundo transparente, com os perfis Low, Medium e High (os três níveis do próprio jogo).
 - Oferece um backend Vulkan próprio, com thread de envio e apresentação e compilação de shaders em várias threads.

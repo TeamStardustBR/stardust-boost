@@ -32,6 +32,8 @@ public final class StardustBoost implements ClientModInitializer {
 	public static volatile boolean vertices = true;
 	/** Desliga só o envio por buffers mapeados. */
 	public static volatile boolean uploads = true;
+	/** Desliga só o limite de quadros na fila da placa. */
+	public static boolean queue = true;
 	/** Desliga só o corte das faces entre folhas. */
 	public static volatile boolean leaves = true;
 	/** Desliga só o corte de seções fora da tela. */
@@ -41,7 +43,7 @@ public final class StardustBoost implements ClientModInitializer {
 	/** Desliga só o carregamento de mais chunks ao mesmo tempo no mundo local. */
 	public static volatile boolean chunks = true;
 	public static final int CHUNKS_AT_ONCE = Integer.getInteger("stardust.chunks", 64);
-	/** O que o benchmark desliga na referência: tudo, só o terreno (etapa1), só o corte de faces (terreno) só o de entidades (entidades) ou só o de seções fora da tela (visao), só os modelos no terreno (modelos) ou só o de terreno atrás dos morros (morros) ou só o texto pronto das placas (textos) ou só a escrita dos vértices das entidades (vertices) ou só o envio por buffers mapeados (envio) ou só o corte das faces entre folhas (folhas). */
+	/** O que o benchmark desliga na referência: tudo, só o terreno (etapa1), só o corte de faces (terreno) só o de entidades (entidades) ou só o de seções fora da tela (visao), só os modelos no terreno (modelos) ou só o de terreno atrás dos morros (morros) ou só o texto pronto das placas (textos) ou só a escrita dos vértices das entidades (vertices) ou só o envio por buffers mapeados (envio) ou só o corte das faces entre folhas (folhas) ou só o limite da fila da placa (fila). */
 	private static final String BASE = System.getProperty("stardust.base", "");
 
 	/** {@code false} = trecho de referência do benchmark. @return se há seções a remontar antes de medir */
@@ -58,6 +60,7 @@ public final class StardustBoost implements ClientModInitializer {
 			case "vertices" -> vertices = on;
 			case "envio" -> uploads = on;
 			case "folhas" -> leaves = on;
+			case "fila" -> queue = on;
 			default -> enabled = on;
 		}
 		return ((enabled && models) != before || (enabled && models && texts) != beforeTexts || (enabled && leaves) != beforeLeaves) && StaticModels.refresh();
