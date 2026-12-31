@@ -32,7 +32,7 @@ Etapas anteriores em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-
 ## Vulkan
 O OpenGL é o padrão. Para usar Vulkan, crie `config/stardust-boost.properties` com `backend=vulkan` e reinicie.
 Exige Vulkan 1.3 com push descriptors e desenho indireto. Se não houver suporte, ou se o último início em Vulkan não
-chegou ao primeiro quadro, o jogo abre em OpenGL e o log diz o motivo.
+chegou ao primeiro quadro, o jogo abre em OpenGL e o log diz o motivo. Depois de um início que falhou, o seguinte tenta Vulkan de novo.
 
 ## Medições
 GTX 1660 Super, Xeon E5-2620 v3, janela de 1920x1014, 25/12/2026. FPS médio / 1% low.
@@ -160,6 +160,13 @@ Tempo do teleporte até os 533 chunks em volta estarem desenhados (`-Pload=4`, 1
 Gerar terreno novo continua no ritmo do jogo. Em servidores, quem controla o envio é o servidor.
 
 ## Uso
-- Requer Java 25 e Fabric API. Compilar: `./gradlew build` (o jar sai em `build/libs`).
+- Requer Minecraft 26.1.2, Fabric Loader 0.20.1 ou mais novo, Fabric API e Java 25.
+- Compilar e testar: `./gradlew build` (o jar sai em `build/libs`).
 - No jogo: `/boostbench [segundos]` compara com e sem o mod.
-- Desenvolvimento: `scripts/bench.sh [segundos] [mobs]` abre o jogo, mede e fecha.
+- Desenvolvimento: `scripts/bench.sh [segundos] [mobs]` abre o jogo, mede e fecha. As opções (cena, backend, o que desligar) estão no topo do script.
+- `scripts/bench.sh 3 0 -Pcenas=1` grava capturas de cenas fixas, para comparar a imagem com e sem o mod.
+
+## CI e releases
+- Todo push na `main` e todo pull request rodam `./gradlew build` no GitHub Actions.
+- Para lançar uma versão, rode o workflow **Release** manualmente e informe o número (ex.: `1.2.0`). Ele compila, cria a tag `v1.2.0`
+  e publica o jar no release do GitHub.

@@ -13,7 +13,7 @@ terreno próprio (indireto + corte de faces).
   e o jogo segue para o `GlBackend`, que continua na lista depois do nosso.
 - OpenGL é o padrão. Vulkan só com `backend=vulkan` em `config/stardust-boost.properties`.
 - Se o último início em Vulkan não chegou ao primeiro quadro, o próximo volta ao OpenGL e registra o motivo no log.
-- Com o Iris instalado, sempre OpenGL.
+- ~~Com o Iris instalado, sempre OpenGL.~~ Desde 30/12/2026 o mod declara incompatibilidade com o Iris (`breaks` no `fabric.mod.json`).
 
 ## Decisões
 - **Pacote:** `br.com.teamstardust.boost.vulkan`. Nenhuma classe LWJGL Vulkan carrega se o backend não for escolhido.
