@@ -25,7 +25,7 @@ Etapas anteriores em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-
 - Guarda prontos os vértices dos nomes e dos textos flutuantes; texto ofuscado ou com contorno continua no jogo.
 - Em OpenGL, deixa no máximo dois quadros na fila da placa, para o jogo não parar vários milissegundos de uma vez quando outro programa a ocupa.
 - Carrega até 64 chunks ao mesmo tempo no mundo local, em vez de 4.
-- Troca a tela de configurações de vídeo do jogo por outra, de tela inteira e fundo transparente, com os perfis Low, Medium e High (os três níveis do próprio jogo).
+- Troca a tela de configurações de vídeo do jogo por outra, de tela inteira e fundo transparente, com os perfis Low, Medium e High (os três níveis do próprio jogo, com folhas transparentes também no Low).
 - Oferece um backend Vulkan próprio, com thread de envio e apresentação e compilação de shaders em várias threads.
 
 ## Vulkan
