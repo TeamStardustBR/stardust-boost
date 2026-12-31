@@ -50,4 +50,9 @@ class OcclusionTest {
 		assertTrue(hidden(box, (x, y, z) -> x == -4 || z == -4 || y == -4));
 		assertFalse(hidden(box, (x, y, z) -> x == -4 && z > -3));
 	}
+
+	@Test
+	void cameraNaBordaDaCaixaNaoEsconde() {
+		assertFalse(Occlusion.hidden(8.5, 2, 8.5, new AABB(4.5, 0, 8.5, 8.5, 4, 12.5), (x, y, z) -> false));
+	}
 }

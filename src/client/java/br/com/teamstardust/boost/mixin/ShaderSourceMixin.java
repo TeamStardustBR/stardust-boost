@@ -1,5 +1,6 @@
 package br.com.teamstardust.boost.mixin;
 
+import br.com.teamstardust.boost.SignTexts;
 import br.com.teamstardust.boost.TerrainRenderer;
 import br.com.teamstardust.boost.TerrainShader;
 import com.mojang.blaze3d.shaders.ShaderType;
@@ -18,6 +19,12 @@ abstract class ShaderSourceMixin {
 
 	@Inject(method = "getShaderSource", at = @At("HEAD"), cancellable = true)
 	private void stardust$deriveTerrain(Identifier id, ShaderType type, CallbackInfoReturnable<String> cir) {
+		Identifier text = SignTexts.gameShader(id);
+		if (text != null) {
+			String source = getShaderSource(text, type);
+			cir.setReturnValue(source == null || type != ShaderType.VERTEX ? source : SignTexts.derive(source));
+			return;
+		}
 		if (!TerrainRenderer.SHADER.equals(id)) return;
 		String source = getShaderSource(Identifier.withDefaultNamespace("core/terrain"), type);
 		cir.setReturnValue(source == null ? null : TerrainShader.derive(source, type == ShaderType.VERTEX));

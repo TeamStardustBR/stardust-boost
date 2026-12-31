@@ -18,7 +18,7 @@ loom {
 			vmArgs "-Dstardust.bench=${bench.get()}", "-Dstardust.bench.mobs=${providers.gradleProperty('mobs').getOrElse('0')}", '-Xmx3G'
 			programArgs '--width', '1920', '--height', '1080'
 			if (providers.gradleProperty('backend').present) vmArgs "-Dstardust.backend=${providers.gradleProperty('backend').get()}"
-			['load', 'load.start', 'sala'].each { if (providers.gradleProperty(it).present) vmArgs "-Dstardust.bench.${it}=${providers.gradleProperty(it).get()}" }
+			['load', 'load.start', 'sala', 'baus', 'moveis', 'itens', 'particulas', 'nomes', 'bioma', 'cenas'].each { if (providers.gradleProperty(it).present) vmArgs "-Dstardust.bench.${it}=${providers.gradleProperty(it).get()}" }
 			if (providers.gradleProperty('chunks').present) vmArgs "-Dstardust.chunks=${providers.gradleProperty('chunks').get()}"
 			if (providers.gradleProperty('hills').present) vmArgs "-Dstardust.hills=${providers.gradleProperty('hills').get()}"
 			vmArgs "-Dstardust.base=${providers.gradleProperty('base').getOrElse('')}"

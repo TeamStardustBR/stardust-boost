@@ -2,8 +2,9 @@
 
 Mod Fabric de otimização de FPS para Minecraft 26.1.2 (somente cliente). Não usa Sodium nem VulkanMod.
 
-**Estado:** OpenGL e Vulkan próprios funcionam, também com o jar final numa instalação sem Gradle. A compatibilidade com Iris está pausada (branch `feat/ponte-iris`);
-com o Iris instalado, o mod usa sempre OpenGL. Etapas em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-stardust-boost-design.md).
+**Estado:** OpenGL e Vulkan próprios funcionam, também com o jar final numa instalação sem Gradle. Não funciona junto com o Iris:
+o Fabric avisa e não abre o jogo com os dois.
+Etapas anteriores em [docs/superpowers/specs](docs/superpowers/specs/2026-12-25-stardust-boost-design.md).
 
 ## O que já faz
 - Monta o HUD no máximo 60 vezes por segundo e o redesenha direto da GPU nos outros quadros.
@@ -15,7 +16,17 @@ com o Iris instalado, o mod usa sempre OpenGL. Etapas em [docs/superpowers/specs
 - Não desenha seções escondidas atrás de outro terreno: a GPU testa a caixa de cada uma no mesmo quadro. Desliga sozinho quando
   esconde pouco. Exige OpenGL com compute e SSBO, ou Vulkan com `fragmentStoresAndAtomics`.
 - Não prepara nem desenha entidades, baús e placas totalmente atrás de blocos opacos (linhas traçadas em outra thread).
+- Desenha baús, camas, shulkers e placas junto com o terreno. O que abre, fecha ou está sendo quebrado volta ao desenho do jogo.
+  Passam a ser vistos além dos 64 blocos do jogo.
+- Guarda o texto das placas pronto na placa de vídeo e só o refaz quando muda. Texto brilhante ou embaralhado continua no jogo.
+- Não desenha as faces entre folhas vizinhas. De perto, as copas ficam mais vazadas do que no jogo.
+- Escreve os vértices das entidades um cubo por vez, com os mesmos valores do jogo, e em OpenGL os envia por memória mapeada, sem a cópia do driver.
+- Escreve de uma vez os vértices dos itens e das partículas, e lê a luz de cada partícula uma vez por tick.
+- Guarda prontos os vértices dos nomes e dos textos flutuantes; texto ofuscado ou com contorno continua no jogo.
+- Só redesenha as texturas animadas (água, lava, fogo, portal) que estão em uso; as outras voltam no quadro certo.
+- Em OpenGL, deixa no máximo dois quadros na fila da placa, para o jogo não parar vários milissegundos de uma vez quando outro programa a ocupa.
 - Carrega até 64 chunks ao mesmo tempo no mundo local, em vez de 4.
+- Troca a tela de configurações de vídeo do jogo por outra, de tela inteira e fundo transparente, com os perfis Low, Medium e High (os três níveis do próprio jogo, com folhas transparentes também no Low).
 - Oferece um backend Vulkan próprio, com thread de envio e apresentação e compilação de shaders em várias threads.
 
 ## Vulkan
@@ -91,6 +102,52 @@ Janela de 1920x1014, com o mod (FPS médio / 1% low):
 | Fora da tela (`-Pbase=visao`) | Paisagem, 2 rodadas | 700→724 e 711→725 | +3% e +2% | 213→266 e 239→246 |
 | Entidades (`-Pbase=entidades`) | Sala fechada, 150 mobs e 210 baús fora | 325→925 | +184% | 65→293 |
 | Entidades | Campo aberto, 150 mobs | 550→580 | +5% (1 rodada) | 130→256 |
+
+### Baús no terreno
+Depósito com cerca de 1200 baús à vista (`-Pbaus=1`), 12 chunks, 26/12/2026, uma rodada de cada:
+
+| Comparação | Sem | Com | Ganho |
+|---|---|---|---|
+| Só esta otimização (`-Pbase=modelos`), OpenGL | 121/63 | 1006/286 | +730% |
+| Mod completo, OpenGL | 120/64 | 1000/280 | +735% |
+| Mod completo, Vulkan | 126/62 | 1044/308 | +732% |
+
+### Camas, shulkers e placas no terreno
+Cerca de 1200 blocos à vista (`-Pmoveis=`), 12 chunks, 26/12/2026, uma rodada de cada. Por tipo, só esta otimização (`-Pbase=modelos`):
+
+| Cena | Sem | Com | Ganho |
+|---|---|---|---|
+| Camas, OpenGL | 67/37 | 1261/292 | +1781% |
+| Shulkers, OpenGL | 171/85 | 1119/258 | +553% |
+| Placas penduradas sem texto, OpenGL | 67/32 | 1204/272 | +1686% |
+| Placas com 4 linhas, só o modelo no terreno, OpenGL | 43/23 | 55/27 | +29% |
+| Placas com 4 linhas, só o texto pronto (`-Pbase=textos`), OpenGL | 55/32 | 1192/298 | +2079% |
+| Placas com 4 linhas, mod completo, OpenGL | 45/24 | 1192/287 | +2567% |
+| Placas com 4 linhas, mod completo, Vulkan | 61/34 | 1290/374 | +2004% |
+| Tudo misturado, mod completo, OpenGL | 68/38 | 1173/275 | +1618% |
+| Tudo misturado, mod completo, Vulkan | 75/39 | 1271/380 | +1594% |
+
+### Vértices das entidades
+150 vacas em campo aberto (cerca de 83 na tela), 12 chunks, 30/12/2026, uma rodada de cada:
+
+| Comparação | Sem | Com | Ganho |
+|---|---|---|---|
+| Só a escrita dos vértices (`-Pbase=vertices`), OpenGL | 627/158 | 698/201 | +11% |
+| Só o envio mapeado (`-Pbase=envio`), OpenGL | 639/165 | 690/214 | +8% |
+| Só a escrita dos vértices, Vulkan | 602/163 | 697/241 | +16% |
+| Mod completo, OpenGL | 464/182 | 703/239 | +52% |
+| Mod completo, Vulkan | 499/189 | 705/281 | +41% |
+
+### Faces entre folhas
+12 chunks, 30/12/2026, uma rodada de cada. Só esta otimização (`-Pbase=folhas`), salvo a última linha:
+
+| Cena | Sem | Com | Ganho |
+|---|---|---|---|
+| Floresta escura (`-Pbioma=dark_forest`), OpenGL | 704/202 | 870/219 | +24% |
+| Floresta escura, Vulkan | 857/325 | 973/350 | +14% |
+| Selva (`-Pbioma=jungle`), OpenGL | 899/217 | 987/222 | +10% |
+| Paisagem, OpenGL | 749/208 | 867/218 | +16% |
+| Floresta escura, mod completo, OpenGL | 522/186 | 872/216 | +67% |
 
 ### Carregamento do terreno
 Tempo do teleporte até os 533 chunks em volta estarem desenhados (`-Pload=4`, 12 chunks de distância, mundo local):

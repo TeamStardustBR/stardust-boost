@@ -17,13 +17,15 @@ public final class Benchmark {
 
 	public static final int SEGMENTS = 12;
 	private static Benchmark active;
+	/** Uma volta de câmera sem medir: o jogo só remonta as seções que aparecem na tela. */
+	private static final long SETTLE_NANOS = 2_000_000_000L;
 
 	private final long segmentNanos;
 	private final Consumer<Result> onDone;
 	private final LongArrayList off = new LongArrayList(), on = new LongArrayList();
 	private final float startYaw;
 	private int segment;
-	private long segmentStart, lastFrame;
+	private long segmentStart, lastFrame, settleStart;
 
 	private Benchmark(int seconds, float startYaw, Consumer<Result> onDone) {
 		this.segmentNanos = seconds * 1_000_000_000L;
@@ -39,7 +41,7 @@ public final class Benchmark {
 	public static boolean start(Minecraft mc, int secondsPerSegment, Consumer<Result> onDone) {
 		if (active != null) return false;
 		active = new Benchmark(secondsPerSegment, mc.player.getYRot(), onDone);
-		StardustBoost.measure(isOn(0));
+		if (StardustBoost.measure(isOn(0))) active.settleStart = System.nanoTime();
 		return true;
 	}
 
@@ -54,6 +56,15 @@ public final class Benchmark {
 			return;
 		}
 		long now = System.nanoTime();
+		if (settleStart != 0) {
+			// em servidor movimentado a fila pode nunca esvaziar
+			if (now - settleStart < SETTLE_NANOS || now - settleStart < 5 * SETTLE_NANOS && !mc.levelRenderer.hasRenderedAllSections()) {
+				turn(mc, (now - settleStart) / (float) SETTLE_NANOS);
+				return;
+			}
+			settleStart = 0;
+			lastFrame = 0;
+		}
 		if (lastFrame == 0) {
 			segmentStart = now;
 		} else {
@@ -68,9 +79,13 @@ public final class Benchmark {
 				return;
 			}
 			segmentStart = now;
-			StardustBoost.measure(isOn(segment));
+			if (StardustBoost.measure(isOn(segment))) settleStart = now;
 		}
-		float yaw = startYaw + 360f * (now - segmentStart) / segmentNanos;
+		turn(mc, (now - segmentStart) / (float) segmentNanos);
+	}
+
+	private void turn(Minecraft mc, float part) {
+		float yaw = startYaw + 360 * part;
 		mc.player.setYRot(yaw);
 		mc.player.yRotO = yaw;
 	}

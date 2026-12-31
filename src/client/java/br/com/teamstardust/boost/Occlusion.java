@@ -15,7 +15,9 @@ final class Occlusion {
 	private Occlusion() {}
 
 	static boolean hidden(double cx, double cy, double cz, AABB box, Opaque opaque) {
-		if (box.contains(cx, cy, cz) || !(Math.max(box.getXsize(), Math.max(box.getYsize(), box.getZsize())) <= MAX_SIZE)) return false;
+		// com as bordas: em cima de uma delas nenhuma face seria testada
+		boolean inside = cx >= box.minX && cx <= box.maxX && cy >= box.minY && cy <= box.maxY && cz >= box.minZ && cz <= box.maxZ;
+		if (inside || !(Math.max(box.getXsize(), Math.max(box.getYsize(), box.getZsize())) <= MAX_SIZE)) return false;
 		if (opaque.at(floor(cx), floor(cy), floor(cz))) return false; // câmera dentro de um bloco
 		int nx = steps(box.getXsize()), ny = steps(box.getYsize()), nz = steps(box.getZsize());
 		// todo ponto visível da entidade é visto através de uma face da caixa voltada para a câmera

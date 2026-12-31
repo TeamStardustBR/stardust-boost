@@ -1,10 +1,22 @@
 package br.com.teamstardust.boost.mixin;
 
+import br.com.teamstardust.boost.Animations;
+import br.com.teamstardust.boost.CachedMesh;
 import br.com.teamstardust.boost.EntityCulling;
+import br.com.teamstardust.boost.SignTexts;
 import br.com.teamstardust.boost.StardustBoost;
+import br.com.teamstardust.boost.StaticModels;
 import br.com.teamstardust.boost.TerrainRenderer;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.blockentity.state.SignRenderState;
+import net.minecraft.client.renderer.chunk.SectionMesh;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -28,11 +40,55 @@ abstract class LevelRendererMixin {
 	@Shadow @Final private ObjectArrayList<SectionRenderDispatcher.RenderSection> visibleSections;
 	@Shadow private SectionRenderDispatcher sectionRenderDispatcher;
 	@Unique private boolean stardust$outlineDrawn;
+	@Unique private SectionMesh stardust$mesh;
+
+	/** A mesma malha que deu a lista de entidades de bloco: ela é trocada por outra thread. */
+	@ModifyExpressionValue(method = "extractVisibleBlockEntities", at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;getSectionMesh()Lnet/minecraft/client/renderer/chunk/SectionMesh;"))
+	private SectionMesh stardust$keepMesh(SectionMesh mesh, @Local SectionRenderDispatcher.RenderSection section,
+			@Local(argsOnly = true) Camera camera) {
+		if (mesh instanceof CachedMesh cached) {
+			SignTexts.add(cached.stardust$signTexts(), section, camera.position());
+			// nulo na malha sem camadas
+			if (cached.stardust$animated() != null) Animations.touch(cached.stardust$animated());
+		}
+		return stardust$mesh = mesh;
+	}
+
+	@Inject(method = "extractVisibleBlockEntities", at = @At("HEAD"))
+	private void stardust$beginTexts(CallbackInfo ci) {
+		SignTexts.begin();
+	}
+
+	/** Antes das translúcidas, onde o jogo desenha o texto das placas. */
+	@Inject(method = "lambda$addMainPass$0", at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher;renderTranslucentFeatures()V"))
+	private void stardust$signTexts(CallbackInfo ci) {
+		SignTexts.render(levelRenderState.cameraRenderState.pos);
+	}
+
+	/** Só o laço das seções (ordinal 0): placas não são desenhadas fora da tela. */
+	@WrapOperation(method = "extractVisibleBlockEntities", at = @At(value = "INVOKE", ordinal = 0,
+		target = "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher;tryExtractRenderState(Lnet/minecraft/world/level/block/entity/BlockEntity;FLnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;)Lnet/minecraft/client/renderer/blockentity/state/BlockEntityRenderState;"))
+	private BlockEntityRenderState stardust$bakedSign(BlockEntityRenderDispatcher dispatcher, BlockEntity blockEntity, float partialTicks,
+			ModelFeatureRenderer.CrumblingOverlay breakProgress, Operation<BlockEntityRenderState> original) {
+		BlockEntityRenderState state = original.call(dispatcher, blockEntity, partialTicks, breakProgress);
+		if (state instanceof SignRenderState && stardust$mesh instanceof StaticModels.SignMesh mesh && mesh.stardust$signs() != null
+				&& mesh.stardust$signs().contains(blockEntity)) {
+			((StaticModels.SignState) state).stardust$bake();
+		}
+		return state;
+	}
 
 	@Inject(method = "prepareChunkRenders", at = @At("HEAD"), cancellable = true)
 	private void stardust$prepareTerrain(Matrix4fc modelViewMatrix, CallbackInfoReturnable<ChunkSectionsToRender> cir) {
 		ChunkSectionsToRender terrain = TerrainRenderer.prepare(modelViewMatrix, visibleSections, sectionRenderDispatcher);
 		if (terrain != null) cir.setReturnValue(terrain);
+	}
+
+	@Inject(method = "onResourceManagerReload", at = @At("TAIL"))
+	private void stardust$reloadTexts(CallbackInfo ci) {
+		SignTexts.reload();
 	}
 
 	@Inject(method = "extractVisibleEntities", at = @At("HEAD"))
@@ -49,5 +105,10 @@ abstract class LevelRendererMixin {
 	@ModifyExpressionValue(method = "doEntityOutline", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;shouldShowEntityOutlines()Z"))
 	private boolean stardust$blendOnlyIfDrawn(boolean show) {
 		return show && stardust$outlineDrawn;
+	}
+
+	@Inject(method = "destroyBlockProgress", at = @At("HEAD"))
+	private void stardust$cracked(int id, net.minecraft.core.BlockPos pos, int progress, CallbackInfo ci) {
+		if (progress >= 0 && progress < 10) br.com.teamstardust.boost.StaticModels.cracked(pos);
 	}
 }

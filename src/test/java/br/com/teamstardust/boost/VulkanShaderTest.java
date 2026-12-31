@@ -126,11 +126,10 @@ class VulkanShaderTest {
 
 	@Test
 	void choosesBackend(@TempDir Path dir) throws IOException {
-		assertTrue(!BackendChoice.decide(null, false, false).vulkan());
-		assertTrue(!BackendChoice.decide("opengl", false, false).vulkan());
-		assertTrue(BackendChoice.decide("Vulkan", false, false).vulkan());
-		assertTrue(!BackendChoice.decide("vulkan", true, false).vulkan());
-		assertTrue(!BackendChoice.decide("vulkan", false, true).vulkan());
+		assertTrue(!BackendChoice.decide(null, false).vulkan());
+		assertTrue(!BackendChoice.decide("opengl", false).vulkan());
+		assertTrue(BackendChoice.decide("Vulkan", false).vulkan());
+		assertTrue(!BackendChoice.decide("vulkan", true).vulkan());
 		Path file = dir.resolve("c.properties");
 		assertEquals(null, BackendChoice.configured(file, null));
 		Files.writeString(file, "backend=vulkan\n");

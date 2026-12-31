@@ -20,8 +20,7 @@ public final class VulkanStartup {
 		// existe enquanto um início em Vulkan não chega ao primeiro quadro
 		Path marker = loader.getConfigDir().resolve("stardust-boost-vulkan.starting");
 		boolean failedStart = Files.exists(marker);
-		BackendChoice choice = BackendChoice.decide(BackendChoice.configured(config, System.getProperty("stardust.backend")),
-			loader.isModLoaded("iris"), failedStart);
+		BackendChoice choice = BackendChoice.decide(BackendChoice.configured(config, System.getProperty("stardust.backend")), failedStart);
 		if (!choice.vulkan()) {
 			if (choice.reason() != null) StardustBoost.LOGGER.warn("Usando OpenGL: {}", choice.reason());
 			if (choice.reason() != null) delete(marker);

@@ -12,9 +12,8 @@ public record BackendChoice(boolean vulkan, String reason) {
 	 * @param configured valor de {@code backend} na propriedade de sistema ou no arquivo, ou nulo
 	 * @param failedStart o último início em Vulkan não chegou ao primeiro quadro
 	 */
-	public static BackendChoice decide(String configured, boolean irisLoaded, boolean failedStart) {
+	public static BackendChoice decide(String configured, boolean failedStart) {
 		if (configured == null || !configured.trim().equalsIgnoreCase("vulkan")) return new BackendChoice(false, null);
-		if (irisLoaded) return new BackendChoice(false, "Iris instalado, que só funciona em OpenGL");
 		if (failedStart) return new BackendChoice(false, "o último início em Vulkan não chegou ao primeiro quadro; o próximo tenta Vulkan de novo");
 		return new BackendChoice(true, null);
 	}
