@@ -1,6 +1,7 @@
 package br.com.teamstardust.boost;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
@@ -12,11 +13,15 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.EnumSet;
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
+import net.minecraft.client.gui.font.TextRenderable;
+import net.minecraft.client.gui.font.glyphs.BakedSheetGlyph;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.UVPair;
 import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Style;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -78,6 +83,31 @@ class EntityVerticesTest {
 			var rotation = new Quaternionf().rotationZYX(c[0], c[1], c[2]);
 			compare(DefaultVertexFormat.PARTICLE, 4, builder -> game.render(builder, rotation, c[3]),
 				own -> EntityVertices.writeParticle(own, 12.3F, -4.5F, 0.07F, rotation, c[3], 0.125F, 0.25F, 0.5F, 0.625F, 0x80FF4020, 0x00F000B0));
+		}
+	}
+
+	/** A referência é o próprio glifo do jogo escrevendo com a pose; o nosso grava sem ela e a aplica depois. */
+	@Test
+	void escreveOsMesmosBytesDoTexto() {
+		var sheet = new BakedSheetGlyph(() -> 6, null, null, 0.125F, 0.25F, 0.5F, 0.625F, 0.5F, 5.5F, 0.3F, 7.3F);
+		var style = Style.EMPTY.withBold(true).withItalic(true);
+		TextRenderable[] glyphs = {
+			sheet.createGlyph(-17.5F, 10, 0x80FF4020, 0x803F1008, style, 1, 1),
+			sheet.createGlyph(3, 0, -1, 0, Style.EMPTY, 0, 1),
+			sheet.createEffect(-18.5F, 8, 20, 9, 0.01F, -1, 0xFF3F3F3F, 1),
+			sheet.createEffect(-18.5F, -1, 20, 9, -0.01F, 0x40000000, 0, 0),
+		};
+		float[][] scales = {{1, 1, 1}, {-1, -1, 1}, {0.025F, -0.025F, 0.025F}, {0.7F, -1.9F, 3.1F}};
+		for (float[] scale : scales) {
+			var pose = new Matrix4f().translation(12.3F, -4.5F, 0.07F).rotateZYX(0.3F, 1.1F, -2.4F).scale(scale[0], scale[1], scale[2]);
+			for (var glyph : glyphs) {
+				var recorder = new FloatingTexts.Recorder();
+				recorder.record(glyph);
+				var run = recorder.take(null);
+				assertFalse(recorder.unknown);
+				compare(DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, run.colors().length, builder -> glyph.render(pose, builder, 0x00F000B0, false),
+					own -> EntityVertices.writeText(own, run.data(), run.colors(), pose, 0x00F000B0));
+			}
 		}
 	}
 

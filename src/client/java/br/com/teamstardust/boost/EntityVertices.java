@@ -13,10 +13,11 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Escreve cubos de entidade, faces de item e partículas direto na memória: a LWJGL recria um MemorySegment a cada memPut. */
+/** Escreve cubos de entidade, faces de item, partículas e texto direto na memória: a LWJGL recria um MemorySegment a cada memPut. */
 public final class EntityVertices {
 	public static final int STRIDE = 36;
 	public static final int PARTICLE_STRIDE = 28;
@@ -125,6 +126,19 @@ public final class EntityVertices {
 		particleVertex(address + PARTICLE_STRIDE, scratch.set(1.0F, 1.0F, 0.0F).rotate(rotation).mul(scale).add(x, y, z), u1, v0, abgr, light);
 		particleVertex(address + 2 * PARTICLE_STRIDE, scratch.set(-1.0F, 1.0F, 0.0F).rotate(rotation).mul(scale).add(x, y, z), u0, v0, abgr, light);
 		particleVertex(address + 3 * PARTICLE_STRIDE, scratch.set(-1.0F, -1.0F, 0.0F).rotate(rotation).mul(scale).add(x, y, z), u0, v1, abgr, light);
+	}
+
+	/** Mesmos bytes de BakedSheetGlyph num BufferBuilder POSITION_COLOR_TEX_LIGHTMAP; data tem x, y, z, u, v por vértice. */
+	public static void writeText(long address, float[] data, int[] colors, Matrix4fc pose, int light) {
+		Vector3f scratch = new Vector3f();
+		for (int i = 0; i < colors.length; i++, address += PARTICLE_STRIDE) {
+			pose.transformPosition(data[i * 5], data[i * 5 + 1], data[i * 5 + 2], scratch);
+			MEMORY.set(ValueLayout.JAVA_LONG_UNALIGNED, address, pair(scratch.x, scratch.y));
+			MEMORY.set(ValueLayout.JAVA_LONG_UNALIGNED, address + 8,
+				Float.floatToRawIntBits(scratch.z) & 0xFFFFFFFFL | (long) ARGB.toABGR(colors[i]) << 32);
+			MEMORY.set(ValueLayout.JAVA_LONG_UNALIGNED, address + 16, pair(data[i * 5 + 3], data[i * 5 + 4]));
+			MEMORY.set(ValueLayout.JAVA_INT_UNALIGNED, address + 24, light);
+		}
 	}
 
 	private static void particleVertex(long address, Vector3f position, float u, float v, int abgr, int light) {

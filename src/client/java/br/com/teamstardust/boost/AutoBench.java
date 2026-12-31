@@ -168,6 +168,26 @@ final class AutoBench {
 		{"particulas", "200", "tick unfreeze", "kill @e[type=!player]", "#wait", "particle flame 7 152 10 0.6 0.6 0.4 0 60 force", "particle entity_effect{color:[0.2,0.5,0.9,0.6]} 9 152 10 0.6 0.6 0.4 0 60 force", "particle crit 11 152 10 0.6 0.6 0.4 0 60 force", "particle large_smoke 9 153 11 0.8 0.4 0.4 0 30 force", "tick freeze"},
 		{"particulas-sem", "60", "#particles off"},
 		{"particulas-com", "60", "#particles on"},
+		// nomes de entidades e text_display, com o tick congelado
+		{"nomes", "100", "tick unfreeze", "time set noon", "weather clear", "kill @e[type=!player]", "#wait", "#wait", "#wait", "kill @e[type=!player]", "fill 0 150 0 18 150 20 smooth_stone", "fill 0 151 7 18 156 14 air strict", "tp @s 9 152 6 0 5",
+			"summon armor_stand 12 154 13 {Invisible:1b,Marker:1b,NoGravity:1b,CustomNameVisible:1b,CustomName:\"Steve\"}",
+			"summon armor_stand 9 154 13 {Invisible:1b,Marker:1b,NoGravity:1b,CustomNameVisible:1b,CustomName:{text:\"Colorido\",color:\"gold\"}}",
+			"summon armor_stand 6 154 13 {Invisible:1b,Marker:1b,NoGravity:1b,CustomNameVisible:1b,CustomName:{text:\"Estilos\",bold:1b,italic:1b,strikethrough:1b,underlined:1b}}",
+			"summon armor_stand 12 153 13 {Invisible:1b,Marker:1b,NoGravity:1b,CustomNameVisible:1b,CustomName:\"Ação, coração: àéîõü\"}",
+			"summon armor_stand 9 153 13 {Invisible:1b,Marker:1b,NoGravity:1b,CustomNameVisible:1b,CustomName:\"日本語 中文 한글\"}",
+			"summon armor_stand 6 153 13 {Invisible:1b,Marker:1b,NoGravity:1b,CustomNameVisible:1b,CustomName:\"שלום مرحبا 123\"}",
+			"summon armor_stand 12 152 13 {Invisible:1b,Marker:1b,NoGravity:1b,CustomNameVisible:1b,CustomName:{text:\"ofuscado\",obfuscated:1b}}",
+			"setblock 9 152 12 stone",
+			"summon armor_stand 9 152 14 {Invisible:1b,Marker:1b,NoGravity:1b,CustomNameVisible:1b,CustomName:\"Atrás do bloco\"}",
+			"setblock 6 152 12 stone",
+			"summon text_display 6 152 13 {billboard:\"center\",text:\"Vendo através\\nsegunda linha\",see_through:1b}",
+			"summon text_display 12 151 11 {billboard:\"center\",text:{text:\"Com sombra\\ne duas linhas\",color:\"aqua\"},shadow:1b}",
+			"summon text_display 10 151 11 {billboard:\"center\",text:\"À esquerda\\nx\\nlinha bem comprida\",alignment:\"left\"}",
+			"summon text_display 8 151 11 {billboard:\"center\",text:\"Fundo colorido\\nvermelho\",background:-1062591966}",
+			"summon text_display 6 151 11 {billboard:\"center\",text:\"Texto\\ntranslúcido\",text_opacity:110b}",
+			"#wait", "#wait", "tick freeze"},
+		{"nomes-sem", "60", "#names off"},
+		{"nomes-com", "60", "#names on"},
 	};
 	private static void scenes(Minecraft mc) {
 		// "1" = todas; outro número = só as primeiras; nomes separados por vírgula = só essas (o palco vem junto)
@@ -214,6 +234,7 @@ final class AutoBench {
 			}
 			case "#particles" -> StardustBoost.particles = words[1].equals("on");
 			case "#items" -> StardustBoost.items = words[1].equals("on");
+			case "#names" -> StardustBoost.names = words[1].equals("on");
 			// rachadura como a de outro jogador, que não precisa segurar o botão
 			case "#crack" -> mc.level.destroyBlockProgress(-1,
 				new BlockPos(Integer.parseInt(words[1]), Integer.parseInt(words[2]), Integer.parseInt(words[3])), 6);
@@ -261,6 +282,20 @@ final class AutoBench {
 				command(mc, String.format(Locale.ROOT, "summon item %.1f 151 %.1f {Item:{id:\"%s\",count:1%s},Age:-32768s,PickupDelay:32767s,NoGravity:1b}",
 					x, z, kind[i / 2 % kind.length], glint));
 			}
+		}
+	}
+
+	/** 200 armor stands com nome e 150 text_display, à frente e dos lados, entre 4 e 30 blocos do jogador. */
+	private static void spawnNames(Minecraft mc) {
+		String[] colors = {"white", "gold", "aqua", "green", "red", "light_purple"};
+		command(mc, "gamerule send_command_feedback false");
+		for (int i = 0; i < 200; i++) {
+			command(mc, String.format(Locale.ROOT, "summon armor_stand %d %.1f %d {Invisible:1b,Marker:1b,NoGravity:1b,CustomNameVisible:1b,CustomName:{text:\"Jogador %d\",color:\"%s\"}}",
+				i % 20 * 2 - 10, 151 + i % 3 * 0.7, 13 + i / 20 * 2, i, colors[i % colors.length]));
+		}
+		for (int i = 0; i < 150; i++) {
+			command(mc, String.format(Locale.ROOT, "summon text_display %.1f %.1f %d {billboard:\"center\",shadow:%db,text:{text:\"Texto flutuante %d\\nsegunda linha\",color:\"%s\"}}",
+				i % 15 * 2.5 - 9, 153.5 + i % 3 * 0.8, 14 + i / 15 * 2, i % 2, i, colors[i % 4]));
 		}
 	}
 
@@ -318,11 +353,13 @@ final class AutoBench {
 			mc.player.connection.sendCommand("fill 7 151 7 9 152 9 air");
 		}
 		boolean items = System.getProperty("stardust.bench.itens") != null;
-		if (items || PARTICLES) { // plataforma no alto, como a dos baús
+		boolean names = System.getProperty("stardust.bench.nomes") != null;
+		if (items || PARTICLES || names) { // plataforma no alto, como a dos baús
 			mc.player.connection.sendCommand("execute in minecraft:overworld run tp @s 8.5 151 8.5 0 10");
 			mc.player.connection.sendCommand("fill -17 150 -17 33 150 33 smooth_stone");
 		}
 		if (items) dropItems(mc);
+		if (names) spawnNames(mc);
 		String furniture = System.getProperty("stardust.bench.moveis");
 		if (furniture != null) { // 1200 à vista, em fileiras; "strict" deixa meia cama e placa sem apoio no lugar
 			List<String> kinds = furniture.equals("1") ? List.of("cama", "shulker", "placa", "branco") : List.of(furniture.split(","));
