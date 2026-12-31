@@ -5,6 +5,10 @@ import java.util.Locale;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
@@ -29,6 +33,8 @@ final class AutoBench {
 	private static LoadBench load;
 	private static boolean opened;
 	private static int ticks, benchDoneAt;
+	private static final boolean PARTICLES = System.getProperty("stardust.bench.particulas") != null;
+	private static final RandomSource RANDOM = RandomSource.create(20261230L);
 
 	private AutoBench() {}
 
@@ -53,6 +59,8 @@ final class AutoBench {
 		if (mc.player == null || mc.screen != null && !(SCENES && mc.screen instanceof GraphicsScreen)) return;
 		ticks++;
 		if (ticks == 40) prepareScene(mc);
+		// com o tick congelado nada entraria no motor e a fila cresceria sem parar
+		if (PARTICLES && ticks > 40 && benchDoneAt == 0) spawnParticles(mc);
 		if (SCENES) {
 			if (ticks >= WARMUP_TICKS / 2) scenes(mc);
 			return;
@@ -144,6 +152,18 @@ final class AutoBench {
 		{"tela-aba", "60", "#screen 1"},
 		{"tela-pref", "60", "#screen 2"},
 		{"tela-fim", "60", "#screen profile 1", "#screen close"},
+		// itens no chão, em molduras e item_display (que não giram), com o tick congelado
+		{"itens", "100", "tick unfreeze", "time set noon", "weather clear", "kill @e[type=!player]", "#wait", "#wait", "#wait", "kill @e[type=!player]", "fill 0 150 0 18 150 20 smooth_stone", "fill 0 151 7 18 153 14 air strict", "tp @s 9 152 6 0 30",
+			"summon item 7 151 9 {Item:{id:\"grass_block\",count:1},Age:-32768s,PickupDelay:32767s,NoGravity:1b}",
+			"summon item 8 151 9 {Item:{id:\"diamond_pickaxe\",count:1},Age:-32768s,PickupDelay:32767s,NoGravity:1b}",
+			"summon item 9 151 9 {Item:{id:\"blue_stained_glass\",count:1},Age:-32768s,PickupDelay:32767s,NoGravity:1b}",
+			"summon item 10 151 9 {Item:{id:\"leather_chestplate\",count:1,components:{\"minecraft:dyed_color\":65280}},Age:-32768s,PickupDelay:32767s,NoGravity:1b}",
+			"summon item 11 151 9 {Item:{id:\"golden_apple\",count:1,components:{\"minecraft:enchantment_glint_override\":true}},Age:-32768s,PickupDelay:32767s,NoGravity:1b}",
+			"summon item_display 7.5 152 11 {item:{id:\"slime_block\",count:1}}",
+			"summon item_display 11.5 152 11 {item:{id:\"iron_axe\",count:1},item_display:\"fixed\"}",
+			"setblock 9 152 12 stone", "summon item_frame 9 152 11 {Facing:2b,Item:{id:\"diamond_sword\",count:1,components:{\"minecraft:enchantment_glint_override\":true}}}", "#wait", "#wait", "tick freeze"},
+		{"itens-sem", "60", "#items off"},
+		{"itens-com", "60", "#items on"},
 	};
 	private static void scenes(Minecraft mc) {
 		// "1" = todas; outro número = só as primeiras; nomes separados por vírgula = só essas (o palco vem junto)
@@ -188,6 +208,7 @@ final class AutoBench {
 				StardustBoost.vertices = words[1].equals("on");
 				StardustBoost.uploads = words[1].equals("on");
 			}
+			case "#items" -> StardustBoost.items = words[1].equals("on");
 			// rachadura como a de outro jogador, que não precisa segurar o botão
 			case "#crack" -> mc.level.destroyBlockProgress(-1,
 				new BlockPos(Integer.parseInt(words[1]), Integer.parseInt(words[2]), Integer.parseInt(words[3])), 6);
@@ -206,6 +227,35 @@ final class AutoBench {
 				}
 			}
 			default -> command(mc, step);
+		}
+	}
+
+	/** Completa a cada tick o que morreu, para a carga ficar estável. */
+	private static void spawnParticles(Minecraft mc) {
+		ParticleOptions[] types = {ParticleTypes.FLAME, ParticleTypes.SMOKE, ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF3070E0), ParticleTypes.CRIT};
+		for (int i = Integer.parseInt(mc.particleEngine.countParticles()); i < 6000; i++) {
+			double a = RANDOM.nextDouble() * Math.PI * 2, d = 3 + RANDOM.nextDouble() * 11;
+			// direto no motor: a opção de partículas do jogo mudaria a carga
+			mc.particleEngine.createParticle(types[i % types.length], mc.player.getX() + Math.cos(a) * d,
+				mc.player.getY() + RANDOM.nextDouble() * 4, mc.player.getZ() + Math.sin(a) * d, 0, 0, 0);
+		}
+	}
+
+	/** Uns 600 itens parados, blocos e ferramentas ou comidas alternados, alguns encantados, a mais de 2 blocos do jogador. */
+	private static void dropItems(Minecraft mc) {
+		String[] blocks = {"stone", "grass_block", "oak_log", "crafting_table", "furnace", "glass", "bricks", "tnt", "bookshelf", "pumpkin"};
+		String[] flats = {"diamond_sword", "iron_pickaxe", "golden_axe", "bow", "bread", "apple", "cooked_beef", "carrot", "diamond"};
+		command(mc, "gamerule send_command_feedback false");
+		for (int row = 0; row < 25; row++) {
+			for (int col = 0; col < 25; col++) {
+				double x = col - 3.5, z = row + 2.5;
+				if (Math.hypot(x - 8.5, z - 8.5) <= 2) continue;
+				int i = row * 25 + col;
+				String[] kind = i % 2 == 0 ? blocks : flats;
+				String glint = i % 10 == 1 ? ",components:{\"minecraft:enchantment_glint_override\":true}" : "";
+				command(mc, String.format(Locale.ROOT, "summon item %.1f 151 %.1f {Item:{id:\"%s\",count:1%s},Age:-32768s,PickupDelay:32767s,NoGravity:1b}",
+					x, z, kind[i / 2 % kind.length], glint));
+			}
 		}
 	}
 
@@ -262,6 +312,12 @@ final class AutoBench {
 			}
 			mc.player.connection.sendCommand("fill 7 151 7 9 152 9 air");
 		}
+		boolean items = System.getProperty("stardust.bench.itens") != null;
+		if (items || PARTICLES) { // plataforma no alto, como a dos baús
+			mc.player.connection.sendCommand("execute in minecraft:overworld run tp @s 8.5 151 8.5 0 10");
+			mc.player.connection.sendCommand("fill -17 150 -17 33 150 33 smooth_stone");
+		}
+		if (items) dropItems(mc);
 		String furniture = System.getProperty("stardust.bench.moveis");
 		if (furniture != null) { // 1200 à vista, em fileiras; "strict" deixa meia cama e placa sem apoio no lugar
 			List<String> kinds = furniture.equals("1") ? List.of("cama", "shulker", "placa", "branco") : List.of(furniture.split(","));

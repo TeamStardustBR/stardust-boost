@@ -3,6 +3,7 @@ package br.com.teamstardust.boost.mixin;
 import br.com.teamstardust.boost.EntityVertices;
 import br.com.teamstardust.boost.StardustBoost;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.geom.ModelPart;
@@ -27,7 +28,7 @@ abstract class ModelPartCubeMixin {
 		var geometry = stardust$geometry;
 		if (geometry == null || !geometry.matches(polygons)) stardust$geometry = geometry = EntityVertices.Geometry.of(polygons);
 		if (geometry.data() == null) return;
-		long address = ((EntityVertices.Batch) builder).stardust$reserve(geometry.data().length / 5);
+		long address = ((EntityVertices.Batch) builder).stardust$reserve(DefaultVertexFormat.ENTITY, geometry.data().length / 5);
 		if (address == -1) return;
 		EntityVertices.write(address, geometry, pose, color, overlay, light);
 		ci.cancel();

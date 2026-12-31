@@ -6,11 +6,19 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.QuadInstance;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.EnumSet;
+import java.util.function.Consumer;
+import java.util.function.LongConsumer;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.builders.UVPair;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.system.MemoryUtil;
 
@@ -31,24 +39,73 @@ class EntityVerticesTest {
 		}
 	}
 
-	private static void compare(ModelPart.Cube cube, PoseStack.Pose pose, int color, int overlay, int light) {
-		var geometry = EntityVertices.Geometry.of(cube.polygons);
-		int size = geometry.data().length / 5 * EntityVertices.STRIDE;
+	/** A referência é o putBakedQuad default do jogo. */
+	@Test
+	void escreveOsMesmosBytesDoItem() {
+		var material = new BakedQuad.MaterialInfo(null, null, null, -1, true, 7);
+		var instance = new QuadInstance();
+		for (int v = 0; v < 4; v++) {
+			instance.setColor(v, 0x80FF4020 + v * 0x01030507);
+			instance.setLightCoords(v, 0x00F000B0 - v * 0x00100010);
+		}
+		instance.setOverlayCoords(0x000A0003);
+		float[][] scales = {{1, 1, 1}, {-1, -1, 1}, {0.7F, -1.9F, 3.1F}, {-2, -2, -2}};
+		for (float[] scale : scales) {
+			for (var direction : Direction.values()) {
+				var quad = new BakedQuad(new Vector3f(0.1F, 0.2F, 0.3F), new Vector3f(1, 0.25F, -0.5F), new Vector3f(0.9F, 1.1F, 0), new Vector3f(-0.3F, 1, 0.5F),
+					UVPair.pack(0.125F, 0.5F), UVPair.pack(0.25F, 0.5F), UVPair.pack(0.25F, 0.625F), UVPair.pack(0.125F, 0.625F), direction, material);
+				var poses = new PoseStack();
+				poses.translate(12.3F, -4.5F, 0.07F);
+				poses.mulPose(new Quaternionf().rotationZYX(0.3F, 1.1F, -2.4F));
+				poses.scale(scale[0], scale[1], scale[2]);
+				compare(DefaultVertexFormat.ENTITY, 4, builder -> builder.putBakedQuad(poses.last(), quad, instance),
+					own -> EntityVertices.write(own, quad, instance, poses.last()));
+			}
+		}
+	}
+
+	/** A referência é o renderRotatedQuad do jogo. */
+	@Test
+	void escreveOsMesmosBytesDaParticula() {
+		class Game extends QuadParticleRenderState {
+			void render(VertexConsumer builder, Quaternionf q, float scale) {
+				renderRotatedQuad(builder, 12.3F, -4.5F, 0.07F, q.x, q.y, q.z, q.w, scale, 0.125F, 0.25F, 0.5F, 0.625F, 0x80FF4020, 0x00F000B0);
+			}
+		}
+		var game = new Game();
+		float[][] cases = {{0, 0, 0, 1}, {0.3F, 1.1F, -2.4F, 0.1F}, {-1.5F, 0.2F, 0.7F, 2.5F}, {3, -0.4F, 1, -0.3F}};
+		for (float[] c : cases) {
+			var rotation = new Quaternionf().rotationZYX(c[0], c[1], c[2]);
+			compare(DefaultVertexFormat.PARTICLE, 4, builder -> game.render(builder, rotation, c[3]),
+				own -> EntityVertices.writeParticle(own, 12.3F, -4.5F, 0.07F, rotation, c[3], 0.125F, 0.25F, 0.5F, 0.625F, 0x80FF4020, 0x00F000B0));
+		}
+	}
+
+	private static void compare(VertexFormat format, int vertices, Consumer<BufferBuilder> game, LongConsumer ours) {
+		int stride = format.getVertexSize();
+		int size = vertices * stride;
 		long own = MemoryUtil.nmemCalloc(1, size);
 		try (var memory = new ByteBufferBuilder(size)) {
-			var builder = new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.ENTITY);
-			cube.compile(pose, builder, light, overlay, color);
+			var builder = new BufferBuilder(memory, VertexFormat.Mode.QUADS, format);
+			game.accept(builder);
 			try (var mesh = builder.buildOrThrow()) {
-				EntityVertices.write(own, geometry, pose, color, overlay, light);
+				ours.accept(own);
 				var expected = new byte[size];
 				var actual = new byte[size];
 				mesh.vertexBuffer().get(expected);
 				MemoryUtil.memByteBuffer(own, size).get(actual);
-				for (int i = 35; i < size; i += EntityVertices.STRIDE) expected[i] = 0; // o jogo não escreve esse byte
+				// o jogo não escreve o byte de enchimento do ENTITY
+				if (format == DefaultVertexFormat.ENTITY) for (int i = 35; i < size; i += stride) expected[i] = 0;
 				assertArrayEquals(expected, actual);
 			}
 		} finally {
 			MemoryUtil.nmemFree(own);
 		}
+	}
+
+	private static void compare(ModelPart.Cube cube, PoseStack.Pose pose, int color, int overlay, int light) {
+		var geometry = EntityVertices.Geometry.of(cube.polygons);
+		compare(DefaultVertexFormat.ENTITY, geometry.data().length / 5, builder -> cube.compile(pose, builder, light, overlay, color),
+			own -> EntityVertices.write(own, geometry, pose, color, overlay, light));
 	}
 }

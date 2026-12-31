@@ -1,19 +1,25 @@
 package br.com.teamstardust.boost;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.QuadInstance;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.nio.ByteOrder;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.builders.UVPair;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Escreve um cubo de entidade inteiro: a LWJGL recria um MemorySegment a cada memPut. */
+/** Escreve cubos de entidade, faces de item e partículas direto na memória: a LWJGL recria um MemorySegment a cada memPut. */
 public final class EntityVertices {
 	public static final int STRIDE = 36;
+	public static final int PARTICLE_STRIDE = 28;
 	// static final: o JIT dobra o segmento e a escrita vira um mov
 	private static final MemorySegment MEMORY = memory();
 
@@ -21,8 +27,8 @@ public final class EntityVertices {
 
 	/** Lado do BufferBuilder. */
 	public interface Batch {
-		/** @return endereço de {@code count} vértices já contados, ou -1 se este buffer tem de seguir o jogo */
-		long stardust$reserve(int count);
+		/** @return endereço de {@code count} vértices do formato pedido, já contados, ou -1 se este buffer tem de seguir o jogo */
+		long stardust$reserve(VertexFormat format, int count);
 	}
 
 	/** Vértices achatados (x, y, z em blocos, u, v); {@code data} é nulo se algum polígono não for quadrado. */
@@ -88,6 +94,44 @@ public final class EntityVertices {
 				MEMORY.set(ValueLayout.JAVA_INT_UNALIGNED, address + 32, normal);
 			}
 		}
+	}
+
+	/** Mesmos bytes de VertexConsumer.putBakedQuad num BufferBuilder ENTITY. */
+	public static void write(long address, BakedQuad quad, QuadInstance instance, PoseStack.Pose pose) {
+		Matrix4f matrix = pose.pose();
+		Vector3f scratch = new Vector3f();
+		pose.transformNormal(quad.direction().getUnitVec3f(), scratch);
+		int normal = normal(scratch.x) | normal(scratch.y) << 8 | normal(scratch.z) << 16;
+		int emission = quad.materialInfo().lightEmission();
+		long overlay = instance.overlayCoords() & 0xFFFFFFFFL;
+		for (int v = 0; v < 4; v++, address += STRIDE) {
+			matrix.transformPosition(quad.position(v), scratch);
+			long uv = quad.packedUV(v);
+			MEMORY.set(ValueLayout.JAVA_LONG_UNALIGNED, address, pair(scratch.x, scratch.y));
+			MEMORY.set(ValueLayout.JAVA_LONG_UNALIGNED, address + 8,
+				Float.floatToRawIntBits(scratch.z) & 0xFFFFFFFFL | (long) ARGB.toABGR(instance.getColor(v)) << 32);
+			MEMORY.set(ValueLayout.JAVA_LONG_UNALIGNED, address + 16, pair(UVPair.unpackU(uv), UVPair.unpackV(uv)));
+			MEMORY.set(ValueLayout.JAVA_LONG_UNALIGNED, address + 24, overlay | (long) instance.getLightCoordsWithEmission(v, emission) << 32);
+			MEMORY.set(ValueLayout.JAVA_INT_UNALIGNED, address + 32, normal);
+		}
+	}
+
+	/** Mesmos bytes de QuadParticleRenderState.renderRotatedQuad num BufferBuilder PARTICLE. */
+	public static void writeParticle(long address, float x, float y, float z, Quaternionf rotation, float scale,
+			float u0, float u1, float v0, float v1, int color, int light) {
+		Vector3f scratch = new Vector3f();
+		int abgr = ARGB.toABGR(color);
+		particleVertex(address, scratch.set(1.0F, -1.0F, 0.0F).rotate(rotation).mul(scale).add(x, y, z), u1, v1, abgr, light);
+		particleVertex(address + PARTICLE_STRIDE, scratch.set(1.0F, 1.0F, 0.0F).rotate(rotation).mul(scale).add(x, y, z), u1, v0, abgr, light);
+		particleVertex(address + 2 * PARTICLE_STRIDE, scratch.set(-1.0F, 1.0F, 0.0F).rotate(rotation).mul(scale).add(x, y, z), u0, v0, abgr, light);
+		particleVertex(address + 3 * PARTICLE_STRIDE, scratch.set(-1.0F, -1.0F, 0.0F).rotate(rotation).mul(scale).add(x, y, z), u0, v1, abgr, light);
+	}
+
+	private static void particleVertex(long address, Vector3f position, float u, float v, int abgr, int light) {
+		MEMORY.set(ValueLayout.JAVA_LONG_UNALIGNED, address, pair(position.x, position.y));
+		MEMORY.set(ValueLayout.JAVA_LONG_UNALIGNED, address + 8, pair(position.z, u));
+		MEMORY.set(ValueLayout.JAVA_LONG_UNALIGNED, address + 16, Float.floatToRawIntBits(v) & 0xFFFFFFFFL | (long) abgr << 32);
+		MEMORY.set(ValueLayout.JAVA_INT_UNALIGNED, address + 24, light);
 	}
 
 	private static long pair(float low, float high) {

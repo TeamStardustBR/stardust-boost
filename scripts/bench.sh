@@ -11,6 +11,8 @@
 # -Pbase=vertices: desliga só a escrita própria dos vértices das entidades.
 # -Pbase=folhas: desliga só o corte das faces entre folhas. -Pbioma=dark_forest: mede sobre a copa do bioma mais próximo.
 # -Pbase=fila: desliga só o limite de quadros na fila da placa.
+# -Pbase=itens: desliga só a escrita própria dos vértices dos itens. -Pitens=1: 600 itens parados no chão.
+# -Pbase=particulas: desliga só a escrita das partículas e a luz guardada nelas. -Pparticulas=1: 6000 partículas em volta.
 # -Pbase=envio: desliga só o envio dos vértices por buffers mapeados.
 # -Pbaus=1: depósito no alto com 1200 baús à vista.
 # -Pmoveis=1: 1200 camas, shulkers e placas à vista; ou só alguns: cama,shulker,placa,branco (placa sem texto).
