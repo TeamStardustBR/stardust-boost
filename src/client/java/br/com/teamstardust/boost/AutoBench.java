@@ -188,6 +188,22 @@ final class AutoBench {
 			"#wait", "#wait", "tick freeze"},
 		{"nomes-sem", "60", "#names off"},
 		{"nomes-com", "60", "#names on"},
+		// texturas animadas à vista, de costas para elas e de volta: nada pode ficar velho
+		{"animacoes", "150", "tick unfreeze", "time set noon", "weather clear", "kill @e[type=!player]", "#wait", "#wait", "#wait", "kill @e[type=!player]",
+			"fill 0 149 0 18 149 20 smooth_stone", "fill 0 150 0 18 150 20 smooth_stone", "fill 0 151 7 18 156 16 air strict", "tp @s 9 153 5 0 35",
+			"fill 6 150 9 7 150 11 water", "fill 8 151 8 8 151 13 stone", "fill 10 151 8 10 151 13 stone", "setblock 9 151 8 stone", "setblock 9 151 13 water",
+			"fill 11 150 9 12 150 11 lava", "setblock 13 150 10 netherrack", "setblock 13 151 10 fire",
+			"fill 3 151 14 6 155 14 obsidian", "fill 4 152 14 5 154 14 nether_portal[axis=x] strict",
+			"setblock 7 151 14 prismarine", "setblock 8 151 14 sea_lantern", "setblock 9 151 14 sculk_sensor", "setblock 10 151 14 sculk",
+			"setblock 11 151 14 magma_block", "setblock 12 151 14 furnace[facing=north,lit=true]", "setblock 13 151 14 blast_furnace[facing=north,lit=true]",
+			"summon item 5 151 10 {Item:{id:\"magma_block\",count:1},Age:-32768s,PickupDelay:32767s,NoGravity:1b}",
+			"summon item_display 14.5 152 12 {item:{id:\"prismarine\",count:1}}", "give @s minecraft:sea_lantern", "#wait", "#wait"},
+		{"animacoes-costas", "100", "tp @s 9 153 5 180 35"},
+		{"animacoes-volta", "0", "tp @s 9 153 5 0 35"},
+		// congelado: com e sem a pausa tem de sair a mesma imagem
+		{"animacoes-com", "250", "tick freeze"},
+		{"animacoes-sem", "10", "#animations off"},
+		{"animacoes-fim", "10", "#animations on", "tick unfreeze"},
 	};
 	private static void scenes(Minecraft mc) {
 		// "1" = todas; outro número = só as primeiras; nomes separados por vírgula = só essas (o palco vem junto)
@@ -235,6 +251,7 @@ final class AutoBench {
 			case "#particles" -> StardustBoost.particles = words[1].equals("on");
 			case "#items" -> StardustBoost.items = words[1].equals("on");
 			case "#names" -> StardustBoost.names = words[1].equals("on");
+			case "#animations" -> StardustBoost.animations = words[1].equals("on");
 			// rachadura como a de outro jogador, que não precisa segurar o botão
 			case "#crack" -> mc.level.destroyBlockProgress(-1,
 				new BlockPos(Integer.parseInt(words[1]), Integer.parseInt(words[2]), Integer.parseInt(words[3])), 6);

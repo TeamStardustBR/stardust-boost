@@ -36,6 +36,8 @@ public final class StardustBoost implements ClientModInitializer {
 	public static volatile boolean particles = true;
 	/** Desliga só os vértices prontos dos nomes e textos flutuantes. */
 	public static volatile boolean names = true;
+	/** Desliga só a pausa das texturas animadas fora de uso. */
+	public static volatile boolean animations = true;
 	/** Ticks do cliente, que seguem andando na pausa e com o tick congelado; começa em 1 porque 0 é "nunca lido". */
 	public static int ticks = 1;
 	/** Desliga só o envio por buffers mapeados. */
@@ -51,7 +53,7 @@ public final class StardustBoost implements ClientModInitializer {
 	/** Desliga só o carregamento de mais chunks ao mesmo tempo no mundo local. */
 	public static volatile boolean chunks = true;
 	public static final int CHUNKS_AT_ONCE = Integer.getInteger("stardust.chunks", 64);
-	/** O que o benchmark desliga na referência: tudo, só o terreno (etapa1), só o corte de faces (terreno) só o de entidades (entidades) ou só o de seções fora da tela (visao), só os modelos no terreno (modelos) ou só o de terreno atrás dos morros (morros) ou só o texto pronto das placas (textos) ou só a escrita dos vértices das entidades (vertices) ou só o envio por buffers mapeados (envio) ou só o corte das faces entre folhas (folhas) ou só o limite da fila da placa (fila) ou só os vértices dos itens (itens) ou só as partículas (particulas) ou só os vértices prontos dos nomes e textos flutuantes (nomes). */
+	/** O que o benchmark desliga na referência: tudo, só o terreno (etapa1), só o corte de faces (terreno) só o de entidades (entidades) ou só o de seções fora da tela (visao), só os modelos no terreno (modelos) ou só o de terreno atrás dos morros (morros) ou só o texto pronto das placas (textos) ou só a escrita dos vértices das entidades (vertices) ou só o envio por buffers mapeados (envio) ou só o corte das faces entre folhas (folhas) ou só o limite da fila da placa (fila) ou só os vértices dos itens (itens) ou só as partículas (particulas) ou só os vértices prontos dos nomes e textos flutuantes (nomes) ou só a pausa das texturas animadas fora de uso (animacoes). */
 	private static final String BASE = System.getProperty("stardust.base", "");
 
 	/** {@code false} = trecho de referência do benchmark. @return se há seções a remontar antes de medir */
@@ -72,6 +74,7 @@ public final class StardustBoost implements ClientModInitializer {
 			case "itens" -> items = on;
 			case "particulas" -> particles = on;
 			case "nomes" -> names = on;
+			case "animacoes" -> animations = on;
 			default -> enabled = on;
 		}
 		return ((enabled && models) != before || (enabled && models && texts) != beforeTexts || (enabled && leaves) != beforeLeaves) && StaticModels.refresh();

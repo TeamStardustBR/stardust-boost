@@ -1,5 +1,6 @@
 package br.com.teamstardust.boost.mixin;
 
+import br.com.teamstardust.boost.Animations;
 import br.com.teamstardust.boost.GraphicsScreen;
 import br.com.teamstardust.boost.HudCache;
 import br.com.teamstardust.boost.StardustBoost;
@@ -25,6 +26,11 @@ abstract class GameRendererMixin {
 	@Inject(method = "extractGui", at = @At("HEAD"), cancellable = true)
 	private void stardust$reuseHud(DeltaTracker delta, boolean inLevel, boolean resourcesLoaded, CallbackInfo ci) {
 		if (HudCache.beginFrame(minecraft, inLevel)) ci.cancel();
+	}
+
+	@Inject(method = "render", at = @At("HEAD"))
+	private void stardust$animations(DeltaTracker delta, boolean advanceGameTime, CallbackInfo ci) {
+		Animations.flush();
 	}
 
 	/** Com um mundo na tela, o LevelRenderer limpa este mesmo alvo de novo antes de desenhar. */

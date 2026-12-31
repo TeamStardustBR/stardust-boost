@@ -1,5 +1,6 @@
 package br.com.teamstardust.boost.mixin;
 
+import br.com.teamstardust.boost.Animations;
 import br.com.teamstardust.boost.CachedMesh;
 import br.com.teamstardust.boost.EntityCulling;
 import br.com.teamstardust.boost.SignTexts;
@@ -46,7 +47,11 @@ abstract class LevelRendererMixin {
 		target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;getSectionMesh()Lnet/minecraft/client/renderer/chunk/SectionMesh;"))
 	private SectionMesh stardust$keepMesh(SectionMesh mesh, @Local SectionRenderDispatcher.RenderSection section,
 			@Local(argsOnly = true) Camera camera) {
-		if (mesh instanceof CachedMesh cached) SignTexts.add(cached.stardust$signTexts(), section, camera.position());
+		if (mesh instanceof CachedMesh cached) {
+			SignTexts.add(cached.stardust$signTexts(), section, camera.position());
+			// nulo na malha sem camadas
+			if (cached.stardust$animated() != null) Animations.touch(cached.stardust$animated());
+		}
 		return stardust$mesh = mesh;
 	}
 
