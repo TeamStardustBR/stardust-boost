@@ -164,6 +164,10 @@ final class AutoBench {
 			"setblock 9 152 12 stone", "summon item_frame 9 152 11 {Facing:2b,Item:{id:\"diamond_sword\",count:1,components:{\"minecraft:enchantment_glint_override\":true}}}", "#wait", "#wait", "tick freeze"},
 		{"itens-sem", "60", "#items off"},
 		{"itens-com", "60", "#items on"},
+		// o congelamento logo depois segura as partículas vivas
+		{"particulas", "200", "tick unfreeze", "kill @e[type=!player]", "#wait", "particle flame 7 152 10 0.6 0.6 0.4 0 60 force", "particle entity_effect{color:[0.2,0.5,0.9,0.6]} 9 152 10 0.6 0.6 0.4 0 60 force", "particle crit 11 152 10 0.6 0.6 0.4 0 60 force", "particle large_smoke 9 153 11 0.8 0.4 0.4 0 30 force", "tick freeze"},
+		{"particulas-sem", "60", "#particles off"},
+		{"particulas-com", "60", "#particles on"},
 	};
 	private static void scenes(Minecraft mc) {
 		// "1" = todas; outro número = só as primeiras; nomes separados por vírgula = só essas (o palco vem junto)
@@ -208,6 +212,7 @@ final class AutoBench {
 				StardustBoost.vertices = words[1].equals("on");
 				StardustBoost.uploads = words[1].equals("on");
 			}
+			case "#particles" -> StardustBoost.particles = words[1].equals("on");
 			case "#items" -> StardustBoost.items = words[1].equals("on");
 			// rachadura como a de outro jogador, que não precisa segurar o botão
 			case "#crack" -> mc.level.destroyBlockProgress(-1,
